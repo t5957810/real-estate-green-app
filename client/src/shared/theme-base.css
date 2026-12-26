@@ -1,0 +1,233 @@
+/* 由 template-viewer/shared/sync_shared.py 同步，禁止手改；改規格改來源檔再跑同步。 */
+/* 共用元件定版：theme 基礎層（2026-12-22 使用者定版與 Toast／Dialog／
+   返回／回到頂部同批收斂；先前六工具 theme.css 各一份，聚焦禁藍框、
+   長按不選字、陰影分層、深色 tokens 每工具重寫，搜尋框聚焦藍框
+   事故根源之一就是這層沒有單一來源）。
+   內容：語意 tokens 淺／深色、input 聚焦禁藍框（貼合圓角柔和
+   ring）、按鈕鍵盤聚焦 ring、長按不選字、pressable 按壓、tnum／
+   mono、glass／glass-panel／alert-glass／glass-blue 玻璃材質、
+   float-shadow 陰影分層、pop／dialog／toast／page 動畫、
+   scrim-clear 透明攔截層、面板捲軸預留空間。
+   用法：各工具 theme.css 在 tailwind import 後 import 本檔副本
+   （@import "./shared/theme-base.css";），只留自己專屬色票與版面；
+   工具專屬分類色不進基礎層。sync_shared.py 同步副本禁止手改，
+   改定版樣式改來源再跑同步、登記待重建搭便車。 */
+
+:root {
+  color-scheme: light dark;
+  --bg: #f2f2f7;
+  --surface: #ffffff;
+  --surface2: #f2f2f7;
+  --text: #1c1c1e;
+  --dim: #6e6e73;
+  --border: #e3e3e8;
+  --accent: #007aff;
+  --on-accent: #ffffff;
+  --orange: #ff9500;
+  --yellow: #ffcc00;
+  --red: #d70015;
+  --red-bg: #ffe5e7;
+  --success: #248a3d;
+  /* iOS 27 toggle：開啟綠軌官方 #34C759、關閉淺灰軌約 RGB 197,197,199 */
+  --switch-on: #34c759;
+  --switch-off: #c5c5c7;
+  --radius: 16px;
+  /* 陰影分層（2026-12-21 使用者定版）：浮動層（ⓘ／面板／Alert／
+     DialogShell／toast／drawer／回到頂部）柔和陰影；內容層（卡片、
+     tab 膠囊、toggle、一般按鈕、標籤、搜尋框、輸入框）無外陰影；
+     置頂玻璃列無陰影靠 scroll edge 分離。 */
+  --float-shadow: 0 8px 24px rgba(0, 0, 0, 0.12), 0 2px 6px rgba(0, 0, 0, 0.08);
+  --space-surface: var(--surface);
+  --space-surface-alt: var(--surface2);
+  --space-muted: var(--dim);
+  --space-border: var(--border);
+  --space-accent: var(--accent);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #000000;
+    --surface: #1c1c1e;
+    --surface2: #2c2c2e;
+    --text: #f2f2f7;
+    --dim: #98989f;
+    --border: #38383a;
+    --accent: #0a84ff;
+    --red: #ff453a;
+    --red-bg: #3d1114;
+    --success: #30d158;
+    --switch-off: #39393d;
+    /* 深色浮動層陰影加深約 0.35，黑底上仍分得出層 */
+    --float-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), 0 2px 6px rgba(0, 0, 0, 0.25);
+  }
+}
+
+* { -webkit-tap-highlight-color: transparent; }
+/* 長按不選字（定版）：互動元件一律不可選字、無長按 callout；
+   一般內容文字與輸入框維持可選可複製。 */
+button,
+a,
+select,
+summary,
+label,
+[role="button"],
+[role="tab"],
+[role="menuitem"],
+[role="option"],
+[role="switch"],
+[role="checkbox"],
+.pressable,
+.cursor-pointer,
+[style*="cursor: pointer"] {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+input,
+textarea,
+[contenteditable="true"] {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif; }
+.tnum { font-variant-numeric: tabular-nums; }
+.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+.pressable { transition: transform 160ms ease, opacity 160ms ease; }
+.pressable:active { transform: scale(0.96); }
+@media (prefers-reduced-motion: reduce) {
+  .pressable, .pop-enter, .dialog-in, .toast-enter { transition: none; animation: none; }
+}
+
+/* Liquid Glass：半透明透字（置頂列／浮動圓鈕），無外陰影。 */
+.glass {
+  background: color-mix(in srgb, var(--surface) 62%, transparent);
+  backdrop-filter: blur(18px) saturate(1.6);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  border: 1px solid color-mix(in srgb, var(--text) 10%, transparent);
+}
+/* 展開面板：高不透明奶白玻璃（98%）不透字，浮動層柔和陰影，
+   捲到底不連動背景（捲動隔離另由 Overlay useScrollIsolation 鎖背景）。 */
+.glass-panel {
+  overscroll-behavior: contain;
+  background: color-mix(in srgb, var(--surface) 98%, transparent);
+  backdrop-filter: blur(22px) saturate(1.4);
+  -webkit-backdrop-filter: blur(22px) saturate(1.4);
+  border: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
+  box-shadow: var(--float-shadow);
+}
+/* Alert／DialogShell 材質：高不透明不透字、圓角 28、浮動層陰影。 */
+.alert-glass {
+  overscroll-behavior: contain;
+  background: color-mix(in srgb, var(--surface) 98%, transparent);
+  backdrop-filter: blur(22px) saturate(1.4);
+  -webkit-backdrop-filter: blur(22px) saturate(1.4);
+  border: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
+  border-radius: 28px;
+  box-shadow: var(--float-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.float-shadow { box-shadow: var(--float-shadow); }
+/* 回到頂部藍色玻璃圓鈕（特殊限定格式，浮動層柔和陰影） */
+.glass-blue {
+  box-shadow: var(--float-shadow);
+  background: color-mix(in srgb, var(--accent) 72%, transparent);
+  backdrop-filter: blur(14px) saturate(1.6);
+  -webkit-backdrop-filter: blur(14px) saturate(1.6);
+  color: #fff;
+  border: 1px solid rgba(255,255,255,0.45);
+}
+@keyframes pop-in { from { opacity: 0; transform: scale(0.96) translateY(6px); } to { opacity: 1; transform: none; } }
+.pop-enter { animation: pop-in 260ms cubic-bezier(0.32,0.72,0.24,1); }
+@keyframes dialog-in { from { opacity: 0; transform: scale(0.94) translateY(10px); } to { opacity: 1; transform: none; } }
+.dialog-in { animation: dialog-in 300ms cubic-bezier(0.32,0.72,0.24,1); }
+@keyframes toast-in { from { opacity: 0; transform: translateY(14px) scale(0.97); } to { opacity: 1; transform: none; } }
+.toast-enter { animation: toast-in 320ms cubic-bezier(0.32,0.72,0.24,1); }
+/* toast 進度條定版：由左往右填滿、跑滿才消失，不得往左縮短 */
+@keyframes toast-bar { from { width: 0%; } to { width: 100%; } }
+@keyframes page-in { from { opacity: 0.4; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+.page-in { animation: page-in 400ms cubic-bezier(0.32,0.72,0.24,1); }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+/* 捲軸閃動防護：面板／dialog 捲動容器預留捲軸空間，出現不改寬度 */
+[data-panel-scroll],
+[data-dialog-panel] {
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--dim) 45%, transparent) transparent;
+}
+[data-panel-scroll]::-webkit-scrollbar,
+[data-dialog-panel]::-webkit-scrollbar { width: 4px; height: 4px; }
+[data-panel-scroll]::-webkit-scrollbar-thumb,
+[data-dialog-panel]::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--dim) 45%, transparent);
+  border-radius: 999px;
+}
+[data-panel-scroll]::-webkit-scrollbar-track,
+[data-dialog-panel]::-webkit-scrollbar-track { background: transparent; }
+select { color: var(--text); }
+
+/* input 聚焦定版：全站禁止瀏覽器預設藍色矩形框，改貼合圓角的
+   柔和邊框＋淡 ring；label:focus-within 一併關 outline。 */
+input:not([type="checkbox"]):not([type="radio"]),
+textarea,
+select {
+  outline: none;
+  caret-color: var(--accent);
+  transition: box-shadow 180ms ease;
+}
+input:not([type="checkbox"]):not([type="radio"]):focus,
+textarea:focus,
+select:focus {
+  outline: none;
+  box-shadow:
+    inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 55%, transparent),
+    0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+label:focus-within {
+  outline: none;
+  box-shadow: none;
+}
+/* 原生 search 清除鈕一律關掉，避免與自製叉叉重複兩顆 */
+input[type="search"]::-webkit-search-cancel-button,
+input[type="search"]::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
+input[type="radio"]:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+/* 按鈕／連結鍵盤聚焦也不出現藍色矩形框，改貼合圓角柔和 ring */
+button:focus-visible,
+a:focus-visible,
+[tabindex]:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 32%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  input:not([type="checkbox"]):not([type="radio"]),
+  textarea,
+  select { transition: none; }
+}
+
+@layer base {
+  button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) {
+    min-height: 2rem;
+  }
+}
+
+/* 一般選單攔截層定版：點外關閉全程背景不變灰、不閃灰，攔截層
+   完全透明（含 active）；只有模態 dialog 才可有遮罩（本工具
+   dialog 定版亦不變灰）。滑動不捲背景。 */
+.scrim-clear,
+.scrim-clear:active,
+.scrim-clear:focus,
+.scrim-clear:focus-visible {
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-appearance: none;
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: none;
+  overscroll-behavior: contain;
+}

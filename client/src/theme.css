@@ -1,0 +1,1159 @@
+@import "tailwindcss";
+@import "tailwindcss-safe-area";
+/* 跨工具共用基礎層（v1.35.0 建入，template-viewer/shared 單一
+   來源 sync 副本、禁止手改）：語意 tokens、聚焦禁藍框、長按
+   不選字、pressable、glass、陰影分層、動畫、scrim-clear。
+   本檔後面的同名規則是房地產專屬覆寫（成功藍不用綠、橘色
+   深一階、銷售表色票、focus ring 強度等），順序在基礎層
+   之後、維持原外觀；完全相同的重複規則已刪。 */
+@import "./shared/theme-base.css";
+
+@theme {
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 14px;
+  --text-sm--line-height: 20px;
+  --text-base: 16px;
+  --text-base--line-height: 24px;
+  --text-lg: 18px;
+  --text-lg--line-height: 28px;
+  --text-xl: 20px;
+  --text-xl--line-height: 28px;
+  --text-2xl: 24px;
+  --text-2xl--line-height: 32px;
+  --text-3xl: 30px;
+  --text-3xl--line-height: 36px;
+}
+
+:root {
+  color-scheme: light dark;
+  --bg: #f2f2f7;
+  --surface: #ffffff;
+  --surface2: #f2f2f7;
+  --text: #1c1c1e;
+  --dim: #6e6e73;
+  --border: #e3e3e8;
+  --accent: #007aff;
+  --on-accent: #ffffff;
+  /* 成功／已登錄／已查證：藍色（gi 第二十一節，使用者紅綠辨識有困難，
+     成功不用綠色與失敗紅對照；一律同時有文字或 ✓） */
+  --success: #0057d6;
+  --success-bg: #e1efff;
+  /* 銷售表已登錄格底：淡藍灰 #EAF1FA（v1.12.25 評估換色，原奶油黃
+     #FDF7E6 與特殊交易琥珀斜紋、獲利王金皇冠同暖色系易混，單價
+     紅字也偏暖；淡藍灰冷底與亮紅漲框、螢光綠跌框、紅單價、金皇冠、
+     琥珀斜紋全拉開，藍色歷次徽章靠飽和度與白字區分，日期膠囊
+     白底藍框（--cell-date-*）維持凸顯。未登錄淺灰、特殊斜紋不變，
+     圖例色塊共用同一變數同步。 */
+  --cell-registered-bg: #eaf1fa;
+  /* 日期標籤定版（v1.12.43 使用者看過六種範例選 B 白底藍框）：
+     白底＋深藍粗字＋藍框，在淡藍灰格底上乾淨清楚、不搶紅色
+     大字單價；特殊交易格不加膠囊（深琥珀字＋斜紋）不混淆，
+     與藍色歷次徽章靠白底藍框 vs 實心藍底白字區分。 */
+  --cell-date-bg: #ffffff;
+  --cell-date-text: #0b3d91;
+  --cell-date-border: #2563eb;
+  /* 成屋標籤：黃色填色＋深色字（使用者偏好藍／橘／黃；預售藍、成屋黃、中古屋灰） */
+  --yellow-tag: #92400e;
+  --yellow-bg: #fde68a;
+  /* 總坪數膠囊：淺藍灰底＋深藍粗字（不用深黑底，黑只留文字；
+     房屋坪藍、車位坪橘黃區分） */
+  --total-ping-bg: #c9defc;
+  --total-ping-text: #1d3fae;
+  /* 相鄰標籤色相拉開（v1.9.16，使用者指出預售屋/已匯入、總坪數/房屋坪
+     都是淺藍太相近）：預售屋橘底深橘字（比待查證的淡橘底深一階）、
+     已匯入與房屋坪草地淺綠底深綠字（使用者可辨識草地淺綠，且加✓/色點
+     不只靠顏色）、實價已登錄與總坪數維持藍、車位坪橘黃維持。 */
+  --presale-bg: #ffd9a8;
+  --presale-text: #8a3d00;
+  --grass-bg: #d8f3bd;
+  --grass-text: #2e6b0e;
+  --badge-bg: #e79703; /* 獲利王金色王冠底：使用者附圖取色 #E79703，白字（圖例共用） */
+  --count-badge-bg: #007aff; /* 歷次交易次數徽章：v1.12.24 使用者指定由橘改藍，白字（圖例共用） */
+  /* 歷次交易漲跌例外（gi v2.3.3）：股票式鮮紅／螢光綠使用者分得出來，
+     保留漲紅跌綠，高飽和＋粗體大字＋漲跌文字與 ↑／↓；其他地方不用綠色。
+     --up 鮮紅另用於成交明細「↑上漲 %」徽章的箭頭圓底與文字
+     （使用者指定明細這邊可用紅色；銷售表漲框與格子 ↑ icon、
+     明細左色條同步亮紅 --rise-frame，v1.12.22 使用者指定）。
+     --down 為使用者附圖取色螢光綠 #01FF00：作填色／框／色條
+     （銷售表粗綠框 inset 3px、格子左上角 ↓ icon、明細左綠粗條、
+     明細 ↓賠售膠囊底、賠售王王冠圓底），填色上的箭頭／王冠／文字
+     用深綠 --down-on（白字在螢光綠上看不清）；白底上的下跌文字
+     （歷次表跌％、賠組數、圖例、賠售王字）用深綠 --down-text
+     （#01FF00 在白底對比僅約 1.4:1 不可讀，深綠約 6.3:1），
+     深色模式文字直接用螢光綠原色。都有圖例文字＋↓標籤不只靠顏色 */
+  --up: #c2262f;
+  --up-on: #ffffff; /* 鮮紅圓底上的 ↑ 白字 */
+  /* 明細「↑上漲 %」膠囊：紅底白字（使用者問紅底白字是否更清楚，
+     改與 ↓賠售螢光綠膠囊同款對稱）；白字在 #c2262f 上對比約 5.8:1，
+     比紅字在白底更醒目。深色模式底色略提亮、白字對比仍約 4.8:1，
+     不用深色模式文字版亮紅 #ff6b6b 作底（白字對比僅約 2.8:1） */
+  --up-bg: #c2262f;
+  --up-bg-on: #ffffff;
+  --down: #01ff00;
+  --down-text: #007000;
+  --down-on: #003d00;
+  /* 最新交易上漲框線（v1.12.22 使用者指定改亮紅色，原淺藍）：
+     銷售表粗亮紅框（inset 3px）、格子左上角 ↑ 圓形徽章（亮紅底
+     白箭頭）與明細左亮紅粗條共用 --rise-frame；亮紅與跌的
+     螢光綠框色相拉開、加 ↑／↓ 箭頭與圖例文字區分，不只靠顏色。
+     圖例文字用深一階紅 --rise-frame-text 在白底可讀。漲跌只看
+     最新一筆 vs 前一筆總價、不看單價，中間漲跌不計。 */
+  --rise-frame: #ff1e1e;
+  --rise-frame-text: #c4000f;
+  /* 目前點開明細的那一格/列（v1.12.31 使用者指定改黑色細框）：
+     黑色 3px 細框（取代深紫粗框）＋半透明中性灰加深底，與上漲
+     亮紅框、賠售螢光綠框、藍色歷次徽章、深藍日期標籤、單價紅字
+     都拉開；漲跌格外圈黑 3px、內圈紅綠 3px 維持。加深底一律
+     半透明（v1.9.63：不透明 overlay 在 iOS 蓋住格子文字），格子
+     日期／單價／總價／P 與特殊交易斜紋全程透出可見，文字另有
+     z-index 在 overlay 之上。 */
+  --selected-frame: #000000;
+  --selected-bg: rgba(0, 0, 0, 0.08);
+  --selected-overlay: rgba(0, 0, 0, 0.12);
+  --blue-tag: #0057b8;
+  --blue-bg: #e1efff;
+  --orange: #b25e09;
+  --orange-bg: #fdeeda;
+  --gray-tag: #5c5c60;
+  --gray-bg: #e8e8ec;
+  /* 特殊交易（已剔除）：琥珀斜紋底 + 深琥珀文字 + 類別標籤，
+     與未登錄淺灰空底、已登錄淺藍底靠斜紋與文字區分，不只靠顏色 */
+  --special-bg: #fdf0d0;
+  --special-stripe: #f3d488;
+  --special-text: #7a4a00;
+  --special-dim: #8a5a12;
+  --special-tag-bg: #f2cd72;
+  --special-tag-text: #5f3c00;
+  --special-accent: #c77400;
+  --switch-off: #e9e9ea;
+  --red: #d70015;
+  --unit-price: #f01800;
+  --red-bg: #ffe5e7;
+  /* 棟別色 A–I（gi 第二十一節：使用者偏好藍／橘／黃，主色只用藍橘黃深淺版，
+     不含綠／棕／橄欖／紫，不與單價紅 #F01800 對照）：藍、深橘、黃（填色＋深黃字）、
+     天藍、深藍、亮橘、深黃、藍灰、青藍；橘黃相鄰一深一淺拉開明度，
+     棟別同時有字母文字。字色 + 淡底（C 黃底較實，配深色字） */
+  --bldg-0: #0057d6; --bldg-0-bg: rgba(0, 87, 214, 0.13);
+  --bldg-1: #b45309; --bldg-1-bg: rgba(180, 83, 9, 0.14);
+  --bldg-2: #8f6500; --bldg-2-bg: rgba(234, 179, 8, 0.38);
+  --bldg-3: #0369a1; --bldg-3-bg: rgba(56, 189, 248, 0.22);
+  --bldg-4: #1e40af; --bldg-4-bg: rgba(30, 64, 175, 0.13);
+  --bldg-5: #c2410c; --bldg-5-bg: rgba(234, 88, 12, 0.16);
+  --bldg-6: #a16207; --bldg-6-bg: rgba(250, 204, 21, 0.3);
+  --bldg-7: #475569; --bldg-7-bg: rgba(71, 85, 105, 0.14);
+  --bldg-8: #0e7490; --bldg-8-bg: rgba(14, 116, 144, 0.13);
+  /* 格局分佈房型色（使用者偏好藍／橘／黃）：1房黃（填色＋深色字）、2房藍、
+     3房橘、4房深藍、透天天藍、店面琥珀、一般事務所靛（分類多才用靛，
+     與待查證灰拉開明度）。不含綠色；橘黃相鄰一深一淺。
+     *-text 為圖例％數深色版（在白底可讀），未售％數再混淡同色系。 */
+  --layout-1: #f0b429; --layout-1-text: #8f6500;
+  --layout-2: #0a6cff; --layout-2-text: #0057d6;
+  --layout-3: #f07800; --layout-3-text: #b85400;
+  --layout-4: #1e40af; --layout-4-text: #1e40af;
+  --layout-store: #e0a100; --layout-store-text: #8f6500;
+  --layout-townhouse: #0284c7; --layout-townhouse-text: #0369a1;
+  /* 一般事務所靛色：與相鄰店面琥珀色相/明度拉開，不與2房藍相鄰 */
+  --layout-office: #5856d6; --layout-office-text: #3f3db8;
+  --glass: rgba(255, 255, 255, 0.62);
+  /* 浮動 dialog 底色（v1.12.13 使用者指出 dialog 跟後面顏色太接近）：
+     明細 dialog／查核明細／說明／門牌等浮動 dialog 共用 .glass-dialog，
+     近全不透明（0.98，v1.12.31 使用者指出開啟瞬間背後字透出、
+     過幾秒才消失：morph 期間停 backdrop blur，0.93 半透明底
+     讓背後字銳利透出、blur 恢復後才糊掉）與背後銷售表淡藍灰
+     格、明細白列拉開，文字清楚；置頂列與圓鈕的 .glass 透字
+     效果不動。morph 縮放期間停 blur 改全不透明白底（開啟第一
+     幀即白底、不先透明再變白），結束還原 0.98 不跳色。 */
+  --glass-dialog-bg: rgba(255, 255, 255, 0.98);
+  --glass-dialog-border: rgba(255, 255, 255, 0.92);
+  --float-shadow: 0 8px 24px rgba(0, 0, 0, 0.12), 0 2px 6px rgba(0, 0, 0, 0.08);
+  --glass-dialog-shadow: var(--float-shadow);
+  --glass-morph-bg: #ffffff;
+  --glass-border: rgba(255, 255, 255, 0.75);
+  --glass-shadow: var(--float-shadow);
+  --radius: 16px;
+  --space-surface: var(--surface);
+  --space-surface-alt: var(--surface2);
+  --space-muted: var(--dim);
+  --space-border: var(--border);
+  --space-accent: var(--accent);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #000000;
+    --surface: #1c1c1e;
+    --surface2: #2c2c2e;
+    --text: #f5f5f7;
+    --dim: #a1a1a6;
+    --border: #38383a;
+    --accent: #0a84ff;
+    --success: #64b5ff;
+    --success-bg: rgba(10, 132, 255, 0.24);
+    /* 銷售表已登錄格底深色版：深藍灰，與未登錄深灰、特殊深琥珀斜紋區分 */
+    --cell-registered-bg: #232c3d;
+    /* 日期標籤深色版（B 白底藍框）：近白底不刺眼、深藍字維持
+       對比、藍框提亮一階在深藍灰格底上清楚 */
+    --cell-date-bg: #eef2f7;
+    --cell-date-text: #0b3d91;
+    --cell-date-border: #3b82f6;
+    --yellow-tag: #fde68a;
+    --yellow-bg: rgba(234, 179, 8, 0.32);
+    --total-ping-bg: rgba(59, 91, 219, 0.38);
+    --total-ping-text: #bcd3ff;
+    --presale-bg: rgba(234, 88, 12, 0.38);
+    --presale-text: #ffb37a;
+    --grass-bg: rgba(101, 163, 13, 0.35);
+    --grass-text: #c4f09a;
+    --badge-bg: #e79703; /* 獲利王金色王冠底：使用者附圖取色 #E79703，白字（圖例共用） */
+    --count-badge-bg: #0a84ff; /* 歷次交易次數徽章深色版藍，白字 */
+    --up: #ff6b6b;
+    --up-on: #3d0000; /* 深色模式鮮紅圓底較淺，↑ 改深字 */
+    /* 明細上漲膠囊深色版：紅底略提亮配白字（對比約 4.8:1），
+       在黑底上仍清楚，不用亮紅文字色作底 */
+    --up-bg: #d92c36;
+    --up-bg-on: #ffffff;
+    /* 深色模式下跌文字直接用附圖螢光綠原色（黑底對比約 15:1）；
+       填色上的深綠字不變 */
+    --down: #01ff00;
+    --down-text: #01ff00;
+    --down-on: #003d00;
+    /* 深色模式上漲亮紅框略提亮，黑底上與螢光綠跌框拉開 */
+    --rise-frame: #ff3b30;
+    --rise-frame-text: #ff6961;
+    /* 選取格深色版（v1.12.31）：黑框在深色格底看不見，深色模式
+       改近白細框＋半透明白加深底，寬度同淺色 3px。 */
+    --selected-frame: #f5f5f7;
+    --selected-bg: rgba(255, 255, 255, 0.14);
+    --selected-overlay: rgba(255, 255, 255, 0.18);
+    --blue-tag: #7cc0ff;
+    --blue-bg: rgba(10, 132, 255, 0.24);
+    --orange: #ff9f0a;
+    --orange-bg: #3d2a08;
+    --gray-tag: #c7c7cc;
+    --gray-bg: #2c2c2e;
+    --special-bg: #3a2d15;
+    --special-stripe: #4d3c1d;
+    --special-text: #f0d29a;
+    --special-dim: #d3af72;
+    --special-tag-bg: #5c471e;
+    --special-tag-text: #f7e3b0;
+    --special-accent: #e5ac3d;
+    --switch-off: #39393d;
+    --red: #ff453a;
+    --unit-price: #f01800;
+    --red-bg: #3d1114;
+    --bldg-0: #5eb1ff; --bldg-0-bg: rgba(94, 177, 255, 0.22);
+    --bldg-1: #ff9f0a; --bldg-1-bg: rgba(255, 159, 10, 0.2);
+    --bldg-2: #ffd60a; --bldg-2-bg: rgba(255, 214, 10, 0.22);
+    --bldg-3: #64d2ff; --bldg-3-bg: rgba(100, 210, 255, 0.2);
+    --bldg-4: #7aa2ff; --bldg-4-bg: rgba(59, 91, 219, 0.3);
+    --bldg-5: #ff7a45; --bldg-5-bg: rgba(255, 122, 69, 0.2);
+    --bldg-6: #f2b824; --bldg-6-bg: rgba(242, 184, 36, 0.2);
+    --bldg-7: #c7c7cc; --bldg-7-bg: rgba(199, 199, 204, 0.2);
+    --bldg-8: #4fd8e8; --bldg-8-bg: rgba(79, 216, 232, 0.2);
+    --layout-1: #facc15; --layout-1-text: #fde68a;
+    --layout-2: #2f8bff; --layout-2-text: #6cb2ff;
+    --layout-3: #ff8a1e; --layout-3-text: #ffa64d;
+    --layout-4: #3b5bdb; --layout-4-text: #93b4ff;
+    --layout-store: #f2b824; --layout-store-text: #ffcf4d;
+    --layout-townhouse: #0ea5e9; --layout-townhouse-text: #7dd3fc;
+    --layout-office: #7d7aff; --layout-office-text: #a5a3ff;
+    --glass: rgba(44, 44, 46, 0.58);
+    /* 深色模式 dialog 同步提高不透明度，底色維持深灰、白字清楚，
+       與背後深色格子靠邊框與陰影拉開；morph 同色不跳色。 */
+    --glass-dialog-bg: rgba(44, 44, 46, 0.98);
+    --glass-dialog-border: rgba(255, 255, 255, 0.3);
+    --float-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), 0 2px 6px rgba(0, 0, 0, 0.25);
+    --glass-dialog-shadow: var(--float-shadow);
+    --glass-morph-bg: #2c2c2e;
+    --glass-border: rgba(255, 255, 255, 0.22);
+    --glass-shadow: var(--float-shadow);
+  }
+}
+
+/* No grey flash on press, anywhere: kill the iOS tap highlight and the
+   SDK-injected :hover/:active grey gradient overlay on interactive
+   elements (that overlay is what painted a grey rectangle over the
+   toggle's outer touch area). Press feedback stays on the element
+   itself via .pressable scale / the switch track below. */
+html,
+body,
+*,
+*::before,
+*::after {
+  -webkit-tap-highlight-color: transparent !important;
+}
+
+html body button:hover,
+html body button:active,
+html body [role="button"]:hover,
+html body [role="button"]:active,
+html body [role="tab"]:hover,
+html body [role="tab"]:active,
+html body [role="menuitem"]:hover,
+html body [role="menuitem"]:active,
+html body [role="option"]:hover,
+html body [role="option"]:active,
+html body [role="switch"]:hover,
+html body [role="switch"]:active,
+html body [role="checkbox"]:hover,
+html body [role="checkbox"]:active,
+html body [role="radio"]:hover,
+html body [role="radio"]:active,
+html body a:hover,
+html body a:active,
+html body summary:hover,
+html body summary:active,
+html body label:hover,
+html body label:active,
+html body input:hover,
+html body input:active,
+html body select:hover,
+html body select:active {
+  background-image: none;
+}
+
+/* Switch press feedback: only the track itself dips slightly,
+   never the outer touch area or the whole row. */
+/* 全站 checkbox 一律共用元件 Checkbox（v1.19.15 共用來源同步副本
+   client/src/shared/Checkbox.tsx，18px 定版，本地不再有 checkbox
+   實作）。共用 Checkbox 是 button，本檔 @layer base 的 button
+   min-height 2.25rem 會把它撐高，必須壓回 18px；點按範圍由
+   外層 label 列高保證，不靠框體本身撐大。 */
+button[role="checkbox"] {
+  min-width: 18px;
+  min-height: 18px;
+}
+
+/* 表單 focus 共用（v1.12.58 使用者截圖：新增社區建商欄位
+   focus 時藍色方框包住標籤＋輸入框）：平台注入的 focus
+   外框落在包住欄位的 label 上，畫成直角方框。改為 label
+   本身永不畫框，focus 只框輸入框本身，box-shadow 圓圈跟
+   著輸入框圓角走；全 App 表單（新增社區／搜尋／價格區間
+   等）共用這一處。checkbox／radio 維持原生勾選樣式不加圈。 */
+html body label:focus-within {
+  outline: none !important;
+}
+html body input:not([type="checkbox"], [type="radio"]):focus,
+html body select:focus,
+html body textarea:focus {
+  outline: none !important;
+  box-shadow: 0 0 0 2px rgba(0, 122, 255, 0.45);
+  transition: box-shadow 150ms ease;
+}
+@media (prefers-color-scheme: dark) {
+  html body input:not([type="checkbox"], [type="radio"]):focus,
+  html body select:focus,
+  html body textarea:focus {
+    box-shadow: 0 0 0 2px rgba(10, 132, 255, 0.6);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html body input:not([type="checkbox"], [type="radio"]):focus,
+  html body select:focus,
+  html body textarea:focus {
+    transition: none;
+  }
+}
+
+button[role="switch"] > span {
+  transition: background-color 250ms ease, transform 150ms ease;
+}
+button[role="switch"]:active > span {
+  transform: scale(0.94);
+}
+@media (prefers-reduced-motion: reduce) {
+  button[role="switch"]:active > span {
+    transform: none;
+  }
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Helvetica Neue", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  text-align: left;
+}
+
+/* 說明內文一律靠左（v1.9.79 使用者截圖：AI分析卡被兩端對齊
+   拉開字距、標點前出現大空白）：不用 justify，字距／詞距正常，
+   中文標點不被拉開；數字與單位靠 nowrap 段落不拆行。
+   全域 p／li 同步靠左，掃社區頁其他卡片、ⓘ說明與獲利率
+   比較頁說明；明確 text-center／text-right 的元素不受影響
+   （class 特異性高於元素選擇器）。 */
+.prose-left {
+  text-align: left;
+  letter-spacing: normal;
+  word-spacing: normal;
+  text-justify: auto;
+  line-break: strict;
+  overflow-wrap: break-word;
+}
+[data-generated-space-root] p,
+[data-generated-space-root] li {
+  text-align: left;
+  letter-spacing: normal;
+  word-spacing: normal;
+}
+
+.glass {
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(18px) saturate(1.7);
+  backdrop-filter: blur(18px) saturate(1.7);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+
+/* 社區頁置頂 Title 列（v1.12.54 使用者附 iOS 設定截圖澄清
+   「這種延展」）：全幅延展貼齊螢幕左右邊緣、無圓角、無卡片
+   邊距，底部一條分隔線，取代舊版圓角玻璃卡。玻璃透字保留
+   （置頂列透字規則不變），不加四邊框與陰影。 */
+.glass-titlebar {
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(18px) saturate(1.7);
+  backdrop-filter: blur(18px) saturate(1.7);
+  border-bottom: 1px solid var(--border);
+}
+
+/* 展開面板（篩選選單、說明 popover）：奶白玻璃高不透明度，
+   後面文字幾乎透不出來、選項清楚；置頂玻璃列仍用 .glass 保留透字。 */
+.glass-panel {
+  background: rgba(255, 255, 255, 0.985);
+  -webkit-backdrop-filter: blur(18px) saturate(1.7);
+  backdrop-filter: blur(18px) saturate(1.7);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+@media (prefers-color-scheme: dark) {
+  .glass-panel {
+    background: rgba(44, 44, 46, 0.985);
+  }
+}
+
+/* 浮動 dialog 共用底（明細／查核明細／說明／門牌）：白一點、
+   高不透明度玻璃，拖曳與靜止同外觀（拖曳不改 class／底色）。 */
+.glass-dialog {
+  background: var(--glass-dialog-bg);
+  -webkit-backdrop-filter: blur(18px) saturate(1.7);
+  backdrop-filter: blur(18px) saturate(1.7);
+  border: 1px solid var(--glass-dialog-border);
+  box-shadow: var(--glass-dialog-shadow);
+}
+
+.glass-blue {
+  background: rgba(0, 122, 255, 0.55);
+  -webkit-backdrop-filter: blur(14px) saturate(1.6);
+  backdrop-filter: blur(14px) saturate(1.6);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  box-shadow: 0 8px 24px rgba(0, 122, 255, 0.35);
+  color: #fff;
+}
+
+.pressable {
+  transition: transform 120ms ease, opacity 120ms ease;
+}
+.pressable:active {
+  transform: scale(0.96);
+}
+
+@keyframes slide-in-right {
+  from { transform: translateX(48px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+@keyframes slide-in-left {
+  from { transform: translateX(-48px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+@keyframes sheet-in {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+@keyframes toast-in {
+  from { transform: translateY(16px) scale(0.97); opacity: 0; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
+}
+@keyframes toast-out {
+  from { transform: translateY(0) scale(1); opacity: 1; }
+  to { transform: translateY(12px) scale(0.97); opacity: 0; }
+}
+@keyframes toast-bar {
+  from { width: 0%; }
+  to { width: 100%; }
+}
+@keyframes pop-in {
+  from { transform: translateY(8px) scale(0.97); opacity: 0; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.page-enter { animation: slide-in-right 400ms cubic-bezier(0.32, 0.72, 0.24, 1); }
+.page-back { animation: slide-in-left 400ms cubic-bezier(0.32, 0.72, 0.24, 1); }
+.sheet-enter { animation: sheet-in 400ms cubic-bezier(0.32, 0.72, 0.24, 1); }
+.toast-enter { animation: toast-in 320ms cubic-bezier(0.32, 0.72, 0.24, 1); }
+.toast-exit { animation: toast-out 300ms ease forwards; }
+.spin { animation: spin 900ms linear infinite; }
+.pop-enter { animation: pop-in 300ms cubic-bezier(0.32, 0.72, 0.24, 1); }
+/* 明細展開鈕出現只淡入 opacity、不動 transform（v1.12.8）：
+   transform／外層裁切會讓 iOS 玻璃 backdrop 與陰影呈方形邊，
+   淡入結束後無殘留圖層，陰影全圓、與截圖／更新鈕一致。 */
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.fade-enter { animation: fade-in 220ms ease; }
+
+/* 成交明細特殊列切換剔除時平滑展開/收合（grid rows 0fr↔1fr＋淡入淡出），
+   取代整批列瞬間插入移除的閃動。 */
+.tx-row-wrap { display: grid; grid-template-rows: 1fr; }
+@keyframes tx-row-in {
+  from { grid-template-rows: 0fr; opacity: 0; }
+  to { grid-template-rows: 1fr; opacity: 1; }
+}
+@keyframes tx-row-out {
+  from { grid-template-rows: 1fr; opacity: 1; }
+  to { grid-template-rows: 0fr; opacity: 0; }
+}
+.tx-row-enter { animation: tx-row-in 300ms cubic-bezier(0.32, 0.72, 0.24, 1); }
+.tx-row-exit { animation: tx-row-out 280ms cubic-bezier(0.32, 0.72, 0.24, 1) forwards; }
+
+/* 格局分佈圖例價格說明縮合：grid rows 0fr↔1fr 平滑展開/收起 */
+.layout-detail {
+  display: grid;
+  transition: grid-template-rows 320ms cubic-bezier(0.32, 0.72, 0.24, 1),
+    opacity 260ms ease, visibility 320ms;
+}
+.layout-detail > * { overflow: hidden; min-height: 0; }
+.layout-chevron { transition: transform 300ms cubic-bezier(0.32, 0.72, 0.24, 1); }
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter, .page-back, .sheet-enter, .toast-enter, .toast-exit, .pop-enter,
+  .tx-row-enter, .tx-row-exit, .spin, .fade-enter { animation: none; }
+  .layout-detail, .layout-chevron { transition: none; }
+  .pressable { transition: none; }
+  .pressable:active { transform: none; }
+}
+
+@layer base {
+  button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) {
+    min-height: 2.25rem;
+  }
+}
+
+/* .tnum 由共用基礎層提供（v1.35.0 刪本地重複） */
+
+/* Sales table fluid cell type: scales with container width and column count */
+.sales-section { container-type: inline-size; }
+.sales-grid { --u: 6; }
+.cell-date { font-size: 9px; line-height: 1.15; }
+/* 銷售表格子日期定版（v1.12.43 B 白底藍框）：白底深藍粗字＋
+   1px 藍框標籤，與上漲亮紅框、賠售螢光綠框、選取黑色細框
+   拉開，不擋單價總價；特殊交易格不加膠囊（日期改深琥珀
+   粗字，見 Matrix），避免與特殊交易標籤混淆。加框後 padding
+   各收 1px 補償邊框，膠囊總寬高與試版相同、日期基線不跑；
+   dense 兩行日期膠囊同理收窄防溢出。
+   v1.12.44 使用者要求藍框再粗一點點：邊框 1px→1.5px，
+   左右 padding 各再收 0.5px、上下 margin 各 -0.5px 補償，
+   膠囊總寬與版面佔高、日期基線全部不變，只框線變粗。 */
+.cell-date-pill {
+  background: var(--cell-date-bg);
+  color: var(--cell-date-text);
+  border: 1.5px solid var(--cell-date-border);
+  border-radius: 999px;
+  padding: 0 3.5px;
+  margin: -0.5px 0;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+.cell-date-pill-dense { padding: 0 2.5px; font-size: 8px; }
+.cell-price { font-size: 16px; line-height: 1.1; }
+.cell-total { font-size: 10.5px; line-height: 1.15; }
+.cell-suffix { font-size: 8px; }
+.sales-grid[data-cols="4"] .cell-suffix { font-size: 8px; }
+.cell-unreg { font-size: 10px; }
+
+
+/* overflow-y: hidden（v1.29.4 修水平捲軸閃動）：只寫 overflow-x
+   auto 時 overflow-y 的 visible 會被算成 auto，水平捲軸出現
+   擠壓高度後可能連鎖出現垂直捲軸、寬度再變、內容重排，
+   捲軸反覆出現消失閃動；鎖住 y 軸只留水平捲動。 */
+.sales-scroll { -webkit-overflow-scrolling: touch; overflow-y: hidden; overscroll-behavior-x: contain; touch-action: pan-x pan-y; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+.sales-scroll::-webkit-scrollbar { height: 4px; }
+.sales-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+
+/* dialog 歷次交易表水平捲動（v1.12.14、v1.12.15 預設左邊）：
+   初始靠左先看次數／時間／單價／總價，往右滑看漲跌膠囊，
+   次數欄凍結；橫滑不連動 dialog 拖曳／頁面。 */
+/* overflow-y: hidden 同 sales-scroll（v1.29.4）：歷次交易表
+   水平捲軸出現不連鎖垂直捲軸、不閃動；直向捲動交給 dialog。 */
+.history-scroll { -webkit-overflow-scrolling: touch; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+.history-scroll::-webkit-scrollbar { height: 4px; }
+.history-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+
+/* Building row: single-line horizontal scroll, no visible scrollbar */
+.building-scroll { -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.building-scroll::-webkit-scrollbar { display: none; }
+
+/* 獲利率比較勾選社區清單（使用者指定內部捲軸）：限高約 8–9 列
+   （手機每列約 90px，生活圈膠囊換行，720px≈8 列並以 85dvh 封頂；
+   寬螢幕欄寬夠、膠囊不換行每列約 57px，限高 540px≈9 列），
+   區塊內上下捲動，全選列與篩選列在捲動區外固定。原生捲軸隱藏，
+   改右側自訂可拖拉 thumb（InnerDragScrollList）；overscroll contain
+   捲到底不連動全頁，與全頁右側捲軸不衝突。 */
+.compare-community-scroll {
+  max-height: min(720px, 85dvh);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  scrollbar-width: none;
+}
+@media (min-width: 640px) {
+  .compare-community-scroll {
+    max-height: min(540px, 85dvh);
+  }
+}
+/* 房價比較走勢圖圖例（社區多時限高捲動）：約 5 列高，區塊內
+   上下捲動、捲到底不連動全頁；匯出時以目前可視範圍入圖
+   （capturePageJpeg 通用捲動容器處理＋下方 overflow hidden）。 */
+.price-legend-scroll {
+  max-height: 11rem;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+  /* 預留捲軸槽（v1.29.4）：捲軸出現不擠壓內容寬度、不重排閃動 */
+  scrollbar-gutter: stable;
+}
+
+/* 浮動物件內部捲動容器（v1.29.4 捲動隔離＋捲軸閃動修正）：
+   細捲軸與其他區塊同款；scrollbar-gutter: stable 預留捲軸
+   空間，捲軸剛出現時內容寬度不跳、選項不重排，指示器不閃。
+   iOS overlay 捲軸不占寬，gutter 不生效也無副作用。 */
+[data-floating-scroll] {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+  scrollbar-gutter: stable;
+}
+[data-floating-scroll]::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+[data-floating-scroll]::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 999px;
+}
+.price-legend-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+.price-legend-scroll::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 999px;
+}
+
+.compare-community-scroll::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+/* iOS 設定式分組清單：分隔線從 icon 右側開始，最後一列不畫線 */
+.setting-list > :last-child .setting-body {
+  border-bottom: 0;
+}
+
+/* 全 App 只一條捲軸（小工具設計 Skill）：頁面捲動的是 SDK 的
+   [data-generated-space-root] 容器，隱藏它的原生捲軸，改用右側
+   自訂可拖拉捲軸（DragScrollbar）；銷售表水平捲軸是另一軸、不受影響。 */
+[data-generated-space-root] {
+  /* 橫向永不捲動（tab 滑移／浮動鈕瞬間超出不撐出橫向捲軸）；
+     clip 不建立捲動容器，sticky 置頂列不受影響。 */
+  overflow-x: clip;
+  scrollbar-width: none;
+  /* 關掉瀏覽器捲動錨定：置頂搜尋卡展開／縮起與凍結表頭
+     停靠位置改變時，錨定會推擠下方內容跳位；本 App 的
+     捲動位置一律自行管理（placeholder 保留高度、返回還原）。 */
+  overflow-anchor: none;
+}
+[data-generated-space-root]::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+/* 明細控制組（v1.31.0 比照銷售表）：外框作容器，內層寬度固定
+   為展開寬（外框寬扣面板左右 padding 共 16px），手動縮合或
+   改浮動面板時內層不重排；無自動縮合、無縮合動畫，往下滑
+   超過過濾區標題列直接顯示小圖示，點按開浮動面板。展開鈕在
+   標題列右側按鈕組，與截圖／更新同尺寸同中心線、同 DOM
+   結構，無槽位裁切（v1.12.8，陰影全圓）。 */
+.tx-controls-wrap { container-type: inline-size; }
+.tx-controls-body { width: calc(100cqw - 16px); }
+@media (prefers-reduced-motion: reduce) {
+  .tx-controls-panel,
+  .tx-controls-body,
+  .tx-header-name {
+    transition: none !important;
+  }
+}
+
+/* 整頁截圖匯出期間（v1.9.89）：sticky 置頂列改回自然位置，
+   在匯出圖中只於原處出現一次、不在每段重複或漂移；
+   捲軸不入圖。匯出結束 class 移除、原樣還原。 */
+/* 匯出期間明細浮動控制面板回自然位置（v1.31.0）：面板開著
+   截圖時不以 fixed 漂在每段，原位佔位高度同步收掉不留空白。 */
+.exporting-page .tx-controls-panel {
+  position: relative !important;
+  top: auto !important;
+  left: auto !important;
+  transform: none !important;
+  width: 100% !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+.exporting-page .tx-controls-wrap {
+  height: auto !important;
+}
+.exporting-page .sticky {
+  position: relative !important;
+  top: auto !important;
+  bottom: auto !important;
+}
+/* 匯出期間捲動容器改 overflow hidden（v1.9.91）：iOS WebKit 轉圖
+   不繪製 overflow auto 容器內容，房型價差表身曾整片空白；
+   capturePageJpeg 同步以 transform 還原目前捲動位置，此處
+   class 規則防匯出中途 re-render 把 inline overflow 洗掉。 */
+.exporting-page .sales-scroll,
+.exporting-page .history-scroll,
+.exporting-page .building-scroll,
+.exporting-page .compare-community-scroll,
+.exporting-page .price-legend-scroll {
+  overflow: hidden !important;
+}
+/* 匯出期間圓形徽章穩定排版（v1.9.92，使用者實機圖：獲利王
+   橘色皇冠徽章匯出時跑位、右側拖出一塊灰色矩形）：iOS
+   foreignObject 轉圖對圓形元素的 box-shadow／ring（Tailwind
+   ring 也是 box-shadow）渲染與畫面不一致，陰影被畫成實心
+   灰矩形貼在徽章右側，看起來像徽章移位。匯出期間徽章
+   （皇冠／賠售王／次數／漲跌圓徽章、社區色點、排名圓圈、
+   平均刻度）一律移除陰影與 filter、內層移除 transform
+   （賠售王傾斜王冠匯出時轉正，仍有螢光綠底＋↓ 區分），
+   capturePageJpeg 另把徽章寬高固定為量測值、flex 不縮放；
+   原本靠 ring 分隔的徽章改實線 border（border-box 尺寸
+   不變）。畫面本身排版與陰影不改，匯出結束 class 移除還原。
+   玻璃列與開關圓鈕的外陰影同理移除（開關圓鈕的 transform
+   是開／關位置，不動）；inset 框線（銷售表漲跌粗框、明細
+   左色條）不是外陰影，保留不移除。
+   一般卡片 shadow／ring 等外陰影由 capturePageJpeg 的
+   stripExportOuterShadow 在轉圖前逐元素暫時移除（v1.26.1，
+   共用截圖匯出規格「匯出圖不留卡片外陰影」，保留 inset
+   邊框式陰影、截完還原）；此處 class 規則是徽章／glass
+   的兜底，兩層並存。 */
+.exporting-page .export-badge,
+.exporting-page .export-no-shadow,
+.exporting-page .glass,
+.exporting-page .glass-dialog,
+.exporting-page .glass-panel,
+.exporting-page .glass-blue {
+  box-shadow: none !important;
+  filter: none !important;
+  -webkit-filter: none !important;
+}
+.exporting-page .export-badge {
+  flex-shrink: 0 !important;
+}
+.exporting-page .export-badge > * {
+  transform: none !important;
+  filter: none !important;
+  -webkit-filter: none !important;
+}
+.exporting-page .export-badge-ring {
+  border: 2px solid var(--surface);
+}
+.exporting-page * {
+  scrollbar-width: none !important;
+}
+.exporting-page *::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+/* 捷運地圖（v1.16.1 使用者要求）：MapViewer 原生定位
+   （geolocation）按鈕拿掉、不要求定位權限；縮放只保留
+   原生一組加減按鈕，我們另外加的加減已移除，只留重置
+   位置。MapViewer 沒有關閉定位控制的 prop，以 CSS 隱藏
+   該控制（按鈕不存在就不會觸發定位請求）。 */
+.maplibregl-ctrl-geolocate {
+  display: none !important;
+}
+
+/* 四 tab 置頂搜尋卡（v1.19.1）：往下滑原本完整搜尋卡直接
+   固定在 tab 列下方展開，縮起收高、tab 列同列右側搜尋／
+   篩選小膠囊寬度展開、tab 字級流體縮小、凍結表頭 top 跟著
+   上移，四者同一組 360ms 緩動同步，內容不跳位；展開反向
+   v1.19.3 使用者指出即時出現太快：卡高 360ms（動畫 class
+   改繪製前啟用才真的跑），縮起、展開、膠囊
+   進出同一節奏絲滑過渡；v1.19.4 使用者指定不要淡入淡出，
+   搜尋卡只留高度平順過渡、內層不淡入不位移、膠囊只剩
+   寬度讓位；v1.19.5 收合完全由使用者決定，滑到最上面
+   維持收合不自動展開，膠囊在頂部照常顯示。
+   同理。比較表／房型表凍結表頭停靠在 tab 列＋展開卡下方
+   （--home-stuck-card-h 由 HomeFilterCard 公布，未置頂或
+   已縮起為 0），不被置頂卡蓋住。減少動態全部直接切換。
+   匯出截圖期間置頂卡還原回文件流原位、高度放開，
+   卡完整入圖不重複不缺漏。
+   v1.19.2：卡改 sticky 留在文件流（不再 fixed＋原位
+   placeholder 預留高度，往上滑不再先空一片）；縮起時
+   卡高動畫收至 0、內容直接接在 tab 列下方，點小膠囊才
+   卡高動畫長回展開，兩方向都無空白無跳位。
+   v1.19.12 修按縮起背景上滑卡頓：收合／展開改 FLIP
+   （App.tsx HomeFilterCard），版面一次到位、背景只做
+   transform 位移走合成器，wrap margin 與卡片陰影不再
+   逐幀 transition（margin 差由卡片 transform 補、陰影
+   靜止與動畫同外觀）。
+   v1.19.13 未按縮起不自動縮減（使用者定版回到一開始
+   沒收合前的頁面內容）：拿掉置頂限高與卡內捲動，展開
+   自然全高全部露出（含社區選擇／捷運站／步行時間），
+   卡不置頂不浮動、跟頁面一起捲，捲過去下方結果完整
+   露出；搜尋列就是卡頂一般列。縮起保留小膠囊。 */
+.home-filter-wrap {
+  /* 關掉捲動錨定，避免瀏覽器把卡當錨點推擠下方內容跳位。 */
+  overflow-anchor: none;
+}
+.home-filter-card {
+  transition: visibility 0s;
+}
+/* 卡高動畫只在收合／展開 FLIP 的 360ms 內啟用
+   （.is-height-animating 由 HomeFilterCard 控制），
+   平常高度跟著內容即時變、不拖慢社區選擇展開；
+   收合／展開 FLIP 期間由下方 .home-filter-flipping
+   停用，避免 CSS transition 蓋過 WAAPI 卡高動畫。 */
+.home-filter-card.is-height-animating {
+  transition:
+    height 360ms cubic-bezier(0.32, 0.72, 0.24, 1),
+    visibility 0s;
+}
+/* 縮起完成後整卡 visibility hidden：高度 0 的卡不再畫
+   陰影／邊框線；延遲到收起動畫結束才隱藏，展開立即顯示。 */
+.home-filter-card.is-hidden {
+  visibility: hidden;
+  transition:
+    height 360ms cubic-bezier(0.32, 0.72, 0.24, 1),
+    visibility 0s linear 360ms;
+}
+/* FLIP 進行中（html.home-filter-flipping，360ms）：卡高
+   交給 WAAPI（負 margin 抵銷佔位），CSS 只留 visibility
+   延遲；凍結表頭 top 不 transition，表頭跟著背景
+   transform 一起滑、不雙重位移。 */
+.home-filter-flipping .home-filter-card.is-height-animating,
+.home-filter-flipping .home-filter-card.is-hidden {
+  transition: visibility 0s linear 360ms;
+}
+.home-filter-flipping .home-table-sticky-top {
+  transition: none;
+}
+/* 小膠囊外層不裁切（v1.19.2 修灰底矩形）：舊版
+   overflow-hidden＋max-width 把膠囊陰影裁成灰色矩形塊；
+   改寬度動畫＋膠囊本身 w-full 圓角裁內容，陰影跟著
+   膠囊形狀、四周透出頁面底色。 */
+.home-filter-pill-wrap {
+  width: 0;
+  visibility: hidden;
+  transition:
+    width 360ms cubic-bezier(0.32, 0.72, 0.24, 1),
+    margin-left 360ms cubic-bezier(0.32, 0.72, 0.24, 1),
+    visibility 0s linear 360ms;
+}
+/* 隱藏時膠囊按鈕 padding 歸零（v1.35.0 修手機寬 8px 橫向
+   溢出）：外層寬 0 時按鈕 w-full 仍被左右 padding 各 12px
+   撐成 24px，右緣超出頁面右界 8px 撐出 scrollWidth；
+   visibility hidden 看不見但版面仍計。展開時恢復 px-3。 */
+.home-filter-pill-wrap:not(.is-visible) > button {
+  padding-left: 0;
+  padding-right: 0;
+}
+.home-filter-pill-wrap.is-visible {
+  /* 手機寬只放搜尋圖示＋徽章＋箭頭（「篩選」字 480px
+     以下隱藏），寬螢幕加字寬；膠囊 w-full 跟著外層寬。 */
+  width: 96px;
+  visibility: visible;
+  transition:
+    width 360ms cubic-bezier(0.32, 0.72, 0.24, 1),
+    margin-left 360ms cubic-bezier(0.32, 0.72, 0.24, 1),
+    visibility 0s;
+}
+@media (min-width: 480px) {
+  .home-filter-pill-wrap.is-visible {
+    width: 128px;
+  }
+}
+/* 首頁四 tab 共用 LiquidGlassTabs 版面適配（v1.34.0）：
+   equal 等寬下五字「獲利率比較」（第二格，膠囊 span 為
+   第一個子元素故 nth-child(3)）依字數比例多分寬度
+   flexGrow 1.3，延續 v1.19.6 字不貼邊定版；收合搜尋
+   小膠囊同列（is-narrow）字級流體縮小不換行不截斷，
+   與小膠囊寬度動畫同 360ms 平順。元件本體與膠囊樣式
+   在下方 .liquid-glass-tabs 區塊，不在此改。 */
+.home-liquid-tabs .lg-tab-btn {
+  transition: font-size 360ms cubic-bezier(0.32, 0.72, 0.24, 1), color 220ms ease;
+}
+.home-liquid-tabs .lg-tab-btn:nth-child(3) {
+  flex-grow: 1.3;
+}
+.home-liquid-tabs.is-narrow .lg-tab-btn {
+  font-size: clamp(9.5px, 2.9vw, 13px);
+}
+/* 搜尋列就是卡頂一般列（v1.19.13 回到頁面內容）：
+   不置頂不浮動，跟卡一起捲。列本身全寬實底同卡面
+   （負左右 margin 蓋滿卡寬、padding 補回，上距 16px
+   與舊內層 py-4 同高、下距 10px 蓋住與第一列篩選的
+   間距，負下 margin 抵銷不改變版面高度），上方兩角
+   圓角跟卡片 rounded-2xl 一致、不戳出方角。 */
+.home-filter-search-bar {
+  margin: 0 -1rem -0.625rem;
+  padding: 1rem 1rem 0.625rem;
+  background: var(--surface);
+  border-top-left-radius: 1rem;
+  border-top-right-radius: 1rem;
+}
+/* 搜尋卡內層（v1.19.4）：不淡入、不位移，出現／收起只靠
+   卡高 360ms 平順過渡（使用者指定不要淡入淡出）。 */
+/* tab 保留掛載（v1.19.3）：隱藏面板 display none 隔離
+   繪製、不佔版面、不入匯出圖。面板實底同頁面底色
+   （v1.19.7 修切換背景閃一下）：滑移時舊頁疊在新頁上，
+   透明面板的卡片間隙會透出另一頁、兩頁內容混在一起閃；
+   實底讓每頁像一張完整的紙滑動，靜止時與頁面底同色
+   看不出差別，深色模式跟著 --bg。 */
+.home-tab-panel {
+  background: var(--bg);
+}
+.home-tab-panel[hidden] {
+  display: none !important;
+}
+/* tab 水平滑移（v1.19.4 使用者指定移動動畫、不要淡入
+   淡出）：新頁依左右順序滑入、舊頁滑出，WAAPI
+   translate3d 約 300ms，GPU 合成只動位移。滑移期間
+   容器 overflow-x clip 不出橫向捲軸、兩頁 pointer-events
+   none 不誤觸。舊頁絕對定位疊在新頁文件流位置滑出，
+   dy 補償捲動差由 JS transform 帶入。
+   v1.19.7 修背景閃一下：舊版滑移期間暫關全部陰影與
+   玻璃模糊，開始陰影消失、結束陰影跳回，卡片周圍背景
+   明暗跳一下；且全子樹樣式切換逼整頁重算重繪。改為
+   全程不動外觀（陰影／玻璃與靜止一致，will-change 圖層
+   合成只移位不逐幀重繪），結束也不先取消動畫（見
+   App.tsx sliding effect）。舊頁 z-index 固定在新頁之上
+   （舊版靠 DOM 順序、四 tab 進出組合不一致，新頁有時
+   蓋舊頁）：滑移第一幀舊頁完整蓋住新頁，不先閃新頁。 */
+.tab-sliding {
+  overflow-x: clip;
+}
+.tab-sliding .home-tab-panel {
+  will-change: transform;
+  pointer-events: none;
+}
+.tab-panel-outgoing {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  z-index: 1;
+}
+.home-table-sticky-top {
+  top: calc(
+    var(--twsa-safe-area-inset-top, 0px) + 64px + var(--home-stuck-card-h, 0px)
+  );
+  transition: top 360ms cubic-bezier(0.32, 0.72, 0.24, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-filter-wrap,
+  .home-filter-card,
+  .home-filter-card.is-height-animating,
+  .home-filter-card.is-hidden,
+  .home-filter-pill-wrap,
+  .home-liquid-tabs .lg-tab-btn,
+  .home-table-sticky-top {
+    transition: none;
+  }
+}
+
+/* 匯出期間置頂卡還原文件流原位完整入圖：sticky 改
+   relative（.exporting-page .sticky 已處理）、卡高與
+   縮起隱藏全部放開。 */
+.exporting-page .home-filter-wrap.mt-4 {
+  margin-top: 1rem !important;
+}
+.exporting-page .home-filter-wrap:not(.mt-4) {
+  margin-top: 0 !important;
+}
+.exporting-page .tab-sliding {
+  overflow-x: visible !important;
+}
+.exporting-page .tab-panel-outgoing {
+  position: relative !important;
+}
+/* 匯出期間相機按鈕：畫面是停止狀態，圖中顯示相機圖示。 */
+.exporting-page .export-stop-icon {
+  display: none !important;
+}
+.exporting-page .export-camera-icon {
+  display: inline-flex !important;
+}
+/* 區塊截圖標題行（v1.28.0 生活機能分析截圖加社區／清單
+   名稱）：平常不顯示、不佔版面，匯出期間（root 加
+   .exporting-page）才顯示入圖，截完移除 class 原樣還原。 */
+.export-only-title {
+  display: none;
+}
+.exporting-page .export-only-title {
+  display: block !important;
+}
+.exporting-page .home-filter-card {
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+  opacity: 1 !important;
+  transform: none !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  box-shadow: none !important;
+}
+
+/* 手機寬橫向溢出防呆（v1.22.0 audit：button.pressable.flex
+   超出 6px）：按鈕不超過父容器寬，長名稱膠囊在容器內收縮。 */
+[data-generated-space-root] button {
+  max-width: 100%;
+}
+[data-generated-space-root] {
+  max-width: 100vw;
+}
+[data-generated-space-root] button.pressable.flex {
+  min-width: 0;
+}
+[data-generated-space-root] article {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Liquid Glass 膠囊滑移切換列（共用元件圖庫定版，v1.33.0 隨
+   LiquidGlassTabs 抽共用來源同步進本工具，樣式與圖庫同一份；
+   圖庫 v1.7.0 試作、v1.8.0 補按壓先放大、
+   v1.10.0 配色改 iOS 27 灰藍黑、v1.13.0 平時無玻璃按住才玻璃）：
+   使用者原生截圖量測——未按時選中膠囊實心灰約 RGB 220（#DCDCDC）、
+   長按放大時膠囊變淺約 RGB 235（#EBEBEA）；整列近白約 RGB 253、
+   選中 iOS 藍 #007AFF、未選中近黑約 RGB 15。
+   定版（v1.13.0 使用者指正）：沒有長按時不用玻璃特效，點了
+   （按住當下）才有。定住狀態整列近白實心平面細邊框（無 backdrop
+   blur、無高光亮邊、不透字），選中膠囊實心 #DCDCDC 平面
+   （::before 不透明實心層完整蓋住底下玻璃層，無漸層、無亮邊、
+   無邊框輪廓）；膠囊由 shared/LiquidGlassTabs.tsx spring 滑移＋途中
+   拉伸到位回彈，滑移途中同樣平面，選中文字藍色加粗、未選中
+   黑色（不用 dim 灰）。
+   按住當下 --lg-press 0→1：實心層淡出，底下玻璃層露出——
+   半透明約 #EBEBEA、背景模糊透字、亮邊高光與灰邊框隨按壓
+   進度出現、放大約 1.10；按未選中 tab 時膠囊以玻璃狀態出現，
+   放開提交後彈回實心平面定住、玻璃消失；拖出／捲動取消同樣
+   回平面。按住不得淡到近白（v1.12.0 實機指正），玻璃層色值
+   維持約 #EBEBEA、白底上輪廓清楚。
+   深色模式對應：整列實心深灰平面、定住膠囊實心深灰平面
+   （明顯淺於整列）、選中亮藍 #0A84FF、未選中白色，按住才
+   轉半透明玻璃＋模糊＋亮邊。isolation 讓放大膠囊只在列內
+   層級（鄰居底色之上、文字之下），不穿插 drawer／面板；
+   列無 overflow hidden 不裁切。內容層無外陰影（v1.16.0 陰影分層）。 */
+.liquid-glass-tabs {
+  --lg-blue: #007aff;
+  --lg-ink: #0f0f0f;
+  isolation: isolate;
+  border-radius: 24px;
+  /* 定住平面：近白實心、細邊框，無 blur 無高光不透字 */
+  background: #fdfdfd;
+  border: 1px solid rgba(0, 0, 0, 0.07);
+}
+.lg-tab-capsule {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 5;
+  border-radius: 999px;
+  pointer-events: none;
+  will-change: transform, width, height;
+  /* 按壓玻璃層（定住時被 ::before 實心層完整蓋住，看不到）：
+     半透明約 #EBEBEA＋模糊透字，亮邊高光與灰邊框只隨
+     --lg-press 出現，定住時邊框透明、無高光 */
+  background: linear-gradient(180deg, rgba(235, 235, 234, 0.82), rgba(231, 231, 230, 0.78));
+  /* blur 隨按壓進度從 0 長出來：定住 blur(0) 完全無玻璃 */
+  backdrop-filter: blur(calc(var(--lg-press, 0) * 6px)) saturate(calc(1 + var(--lg-press, 0) * 0.5));
+  -webkit-backdrop-filter: blur(calc(var(--lg-press, 0) * 6px)) saturate(calc(1 + var(--lg-press, 0) * 0.5));
+  border: 1px solid rgba(60, 60, 67, calc(var(--lg-press, 0) * 0.2));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, calc(var(--lg-press, 0) * 0.9)),
+    inset 0 0 0 1px rgba(255, 255, 255, calc(var(--lg-press, 0) * 0.45));
+}
+.lg-tab-capsule::before {
+  /* 定住實心平面層 #DCDCDC（原生未按量測約 RGB 220）：不透明、
+     無漸層無亮邊，完整蓋住玻璃層；按壓時依 --lg-press 淡出、
+     露出約 #EBEBEA 玻璃層，放開淡回平面 */
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #dcdcdc;
+  opacity: calc(1 - var(--lg-press, 0));
+}
+.lg-tab-btn {
+  background: transparent;
+  /* 未選中近黑（iOS 27 截圖約 RGB 15），不再用 dim 灰；
+     深色模式 --lg-ink 改白色 */
+  color: var(--lg-ink);
+  font-weight: 600;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+  /* 垂直捲動照常（捲動觸發 pointercancel 取消按壓），水平拖出靠
+     pointermove 座標判定取消，不卡放大 */
+  touch-action: pan-y;
+  transition: color 220ms ease;
+}
+.lg-tab-btn:hover { color: var(--lg-ink); }
+.lg-tab-btn:active { background: transparent; }
+.lg-tab-btn.is-selected { color: var(--lg-blue); font-weight: 800; }
+.lg-tab-label {
+  display: inline-block;
+  transition: transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.lg-tab-btn.is-pressed .lg-tab-label { transform: scale(1.05); }
+.lg-tab-btn:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+@media (prefers-color-scheme: dark) {
+  .liquid-glass-tabs {
+    /* 深色定住平面：整列實心深灰、細邊框，無 blur 無高光；
+       選中亮藍、未選中白色 */
+    --lg-blue: #0a84ff;
+    --lg-ink: #ffffff;
+    background: #242426;
+    border-color: rgba(255, 255, 255, 0.14);
+  }
+  .lg-tab-capsule {
+    /* 深色按壓玻璃層：半透明中灰、模糊透字，亮邊與邊框
+       只隨 --lg-press 出現 */
+    background: linear-gradient(180deg, rgba(122, 122, 128, 0.62), rgba(104, 104, 110, 0.58));
+    border-color: rgba(255, 255, 255, calc(var(--lg-press, 0) * 0.42));
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, calc(var(--lg-press, 0) * 0.7)),
+      inset 0 0 0 1px rgba(255, 255, 255, calc(var(--lg-press, 0) * 0.3));
+  }
+  .lg-tab-capsule::before {
+    /* 深色定住膠囊實心深灰平面，明顯淺於整列；按壓淡出轉玻璃 */
+    background: #505054;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lg-tab-btn, .lg-tab-label { transition: none; }
+}
