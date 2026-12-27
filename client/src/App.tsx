@@ -61,7 +61,7 @@ import {
 } from "./shared/BackToTop";
 import { Toggle as SharedToggle } from "./shared/Toggle";
 
-const VERSION = "v1.0.1";
+const VERSION = "v1.0.2";
 
 /* 檢查更新偏好鍵（伺服器偏好保存）：自動檢查每日最多一次，
    關閉提示後同版號不再跳、更高版號才再跳。 */
