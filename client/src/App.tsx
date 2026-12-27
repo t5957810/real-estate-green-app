@@ -61,7 +61,23 @@ import {
 } from "./shared/BackToTop";
 import { Toggle as SharedToggle } from "./shared/Toggle";
 
-const VERSION = "v1.0.0";
+const VERSION = "v1.0.1";
+
+/* 檢查更新偏好鍵（伺服器偏好保存）：自動檢查每日最多一次，
+   關閉提示後同版號不再跳、更高版號才再跳。 */
+const LAST_UPDATE_CHECK_KEY = "lastUpdateCheckAt";
+const DISMISSED_UPDATE_KEY = "dismissedUpdateVersion";
+type UpdateCheckResult = ApiResponse<typeof api, "checkForUpdate">;
+function compareSemverClient(a: string, b: string): number {
+  const parse = (v: string) =>
+    v.replace(/^v/, "").split(".").map((n) => Number(n) || 0);
+  const pa = parse(a);
+  const pb = parse(b);
+  for (let i = 0; i < 3; i++) {
+    if ((pa[i] ?? 0) !== (pb[i] ?? 0)) return (pa[i] ?? 0) > (pb[i] ?? 0) ? 1 : -1;
+  }
+  return 0;
+}
 
 /** 搜尋框清除叉叉（照共用元件定版規格，全 App
  *  搜尋框共用一份）：有輸入才顯示（呼叫端以值非空控制）、右側
@@ -31809,6 +31825,103 @@ function Home({
     toast,
     successText: "清單已重新整理",
   });
+  /* 檢查更新：首頁開啟自動檢查一次、同一天不重複；失敗安靜
+     降級（不跳提示、不留 console error）。手動檢查不受每日
+     限制，執行中再按可停止，晚到結果丟棄。 */
+  const [updateBanner, setUpdateBanner] = useState<{
+    latest: string;
+    repoUrl: string;
+    notes: string | null;
+  } | null>(null);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const updateCheckTokenRef = useRef(0);
+  const autoUpdateCheckedRef = useRef(false);
+  const saveUpdatePref = useCallback(
+    (key: string, value: string) => {
+      queryClient.setQueryData<HomeData>(["home"], (old) =>
+        old ? { ...old, prefs: { ...old.prefs, [key]: value } } : old,
+      );
+      void api.setPreference({ key, value }).catch(() => {});
+    },
+    [queryClient],
+  );
+  useEffect(() => {
+    if (autoUpdateCheckedRef.current || !home?.prefs) return;
+    autoUpdateCheckedRef.current = true;
+    const lastRaw = home.prefs[LAST_UPDATE_CHECK_KEY];
+    const last = typeof lastRaw === "string" ? new Date(lastRaw) : null;
+    const now = new Date();
+    if (
+      last &&
+      !Number.isNaN(last.getTime()) &&
+      last.getFullYear() === now.getFullYear() &&
+      last.getMonth() === now.getMonth() &&
+      last.getDate() === now.getDate()
+    )
+      return;
+    const dismissedRaw = home.prefs[DISMISSED_UPDATE_KEY];
+    const dismissed =
+      typeof dismissedRaw === "string" ? dismissedRaw : null;
+    void (async () => {
+      try {
+        const result: UpdateCheckResult = await api.checkForUpdate({});
+        saveUpdatePref(LAST_UPDATE_CHECK_KEY, new Date().toISOString());
+        if (
+          result.ok &&
+          result.hasUpdate &&
+          result.latest &&
+          (!dismissed || compareSemverClient(result.latest, dismissed) > 0)
+        ) {
+          setUpdateBanner({
+            latest: result.latest,
+            repoUrl: result.repoUrl,
+            notes: result.notes,
+          });
+        }
+      } catch {
+        /* 自動檢查失敗安靜降級，不打擾使用。 */
+      }
+    })();
+  }, [home?.prefs, saveUpdatePref]);
+  const manualCheckUpdate = useCallback(() => {
+    if (checkingUpdate) {
+      updateCheckTokenRef.current += 1;
+      setCheckingUpdate(false);
+      toast("stopped", "已停止檢查更新");
+      return;
+    }
+    const token = updateCheckTokenRef.current + 1;
+    updateCheckTokenRef.current = token;
+    setCheckingUpdate(true);
+    void (async () => {
+      try {
+        const result: UpdateCheckResult = await api.checkForUpdate({});
+        if (updateCheckTokenRef.current !== token) return;
+        setCheckingUpdate(false);
+        saveUpdatePref(LAST_UPDATE_CHECK_KEY, new Date().toISOString());
+        if (!result.ok || !result.latest) {
+          toast("error", "檢查更新失敗，請稍後再試");
+        } else if (result.hasUpdate) {
+          setUpdateBanner({
+            latest: result.latest,
+            repoUrl: result.repoUrl,
+            notes: result.notes,
+          });
+          toast("success", `有新版 v${result.latest}`);
+        } else {
+          toast("success", `已是最新版 ${VERSION}`);
+        }
+      } catch {
+        if (updateCheckTokenRef.current !== token) return;
+        setCheckingUpdate(false);
+        toast("error", "檢查更新失敗，請稍後再試");
+      }
+    })();
+  }, [checkingUpdate, saveUpdatePref, toast]);
+  const dismissUpdateBanner = useCallback(() => {
+    if (updateBanner) saveUpdatePref(DISMISSED_UPDATE_KEY, updateBanner.latest);
+    setUpdateBanner(null);
+  }, [saveUpdatePref, updateBanner]);
   // 首頁 tab：社區列表／獲利率比較／房價比較／地圖，存 session 重載還原。
   type HomeTabKey = "list" | "compare" | "price" | "map";
   const [homeTab, setHomeTab] = useState<HomeTabKey>(
@@ -32946,7 +33059,25 @@ function Home({
       <header className="flex items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold leading-tight">房地產 App</h1>
-          <p className="tnum mt-0.5 text-xs text-[var(--dim)]">{VERSION}</p>
+          <div className="mt-1 flex flex-wrap items-center gap-2">
+            <p className="tnum text-xs text-[var(--dim)]">{VERSION}</p>
+            <button
+              type="button"
+              aria-label={checkingUpdate ? "停止檢查更新" : "檢查更新"}
+              onClick={manualCheckUpdate}
+              className="pressable inline-flex min-h-[36px] select-none items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-semibold text-[var(--blue-tag)] [-webkit-touch-callout:none]"
+            >
+              {checkingUpdate ? (
+                <>
+                  <StopIcon size={12} />
+                  <span>停止</span>
+                  <span aria-hidden className="h-3 w-3 animate-spin rounded-full border-2 border-[var(--blue-tag)] border-t-transparent" />
+                </>
+              ) : (
+                <span>檢查更新</span>
+              )}
+            </button>
+          </div>
         </div>
         {/* 相機按鈕截圖匯出（共用定版）＋ … 選單重新整理；
             重新整理中選單項變停止重新整理。 */}
@@ -32981,6 +33112,39 @@ function Home({
           }}
         />
       </header>
+
+      {updateBanner && (
+        <div
+          role="status"
+          className="mt-3 flex items-start gap-2 rounded-2xl border border-[var(--border)] bg-[var(--blue-bg)] px-3.5 py-3"
+          style={{ borderLeft: "4px solid #f59e0b" }}
+        >
+          <div className="min-w-0 flex-1 text-sm leading-relaxed text-[var(--text)]">
+            <p className="font-semibold">
+              有新版 v{updateBanner.latest}，請在聊天跟你的 Muse 說「更新房地產 App」
+            </p>
+            {updateBanner.notes && (
+              <p className="mt-0.5 text-[13px] text-[var(--dim)]">{updateBanner.notes}</p>
+            )}
+            <a
+              href={updateBanner.repoUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-1 inline-block select-none font-semibold text-[var(--blue-tag)] underline underline-offset-2 [-webkit-touch-callout:none]"
+            >
+              查看 GitHub
+            </a>
+          </div>
+          <button
+            type="button"
+            aria-label="關閉更新提示"
+            onClick={dismissUpdateBanner}
+            className="pressable flex h-10 w-10 shrink-0 select-none items-center justify-center rounded-full text-base font-bold text-[var(--dim)] [-webkit-touch-callout:none]"
+          >
+            ✕
+          </button>
+        </div>
+      )}
 
       {/* tab 列置頂（v1.18.0）：往下滑凍結在頂部，搜尋卡展開時
           固定在它下方（HomeFilterCard 共用置頂）；高度固定 48px

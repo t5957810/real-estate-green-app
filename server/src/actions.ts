@@ -1649,6 +1649,30 @@ async function loadProjectBundle(
   };
 }
 
+/* 檢查更新：只讀取 GitHub 上公開的 version.json，不傳送任何
+   使用者資料。抓取或解析失敗回傳 ok:false，不丟例外。 */
+const APP_CURRENT_VERSION = "1.0.1";
+const APP_REPO_URL = "https://github.com/t5957810/real-estate-green-app";
+const APP_VERSION_JSON_URL =
+  "https://raw.githubusercontent.com/t5957810/real-estate-green-app/master/version.json";
+
+function parseSemver(v: string): [number, number, number] | null {
+  const m = /^v?(\d+)\.(\d+)\.(\d+)$/.exec(v.trim());
+  if (!m) return null;
+  return [Number(m[1]), Number(m[2]), Number(m[3])];
+}
+function compareSemver(a: string, b: string): number | null {
+  const pa = parseSemver(a);
+  const pb = parseSemver(b);
+  if (!pa || !pb) return null;
+  for (let i = 0; i < 3; i++) {
+    const a = pa[i] ?? 0;
+    const b = pb[i] ?? 0;
+    if (a !== b) return a > b ? 1 : -1;
+  }
+  return 0;
+}
+
 export const Actions = {
   getHome: defineAction({
     description: "列出已匯入的建案與使用者偏好，供首頁搜尋與顯示建案卡片。",
@@ -1848,6 +1872,69 @@ export const Actions = {
         await db.insert(schema.uiPreferences).values({ key: args.key, valueJson });
       }
       return { ok: true };
+    },
+  }),
+
+  checkForUpdate: defineAction({
+    description:
+      "檢查 GitHub 公開 version.json 是否有新版。只送出公開讀取請求，不傳任何使用者資料；失敗回傳 ok:false，不丟例外。",
+    request: z.object({}),
+    response: z.object({
+      ok: z.boolean(),
+      current: z.string(),
+      latest: z.string().nullable(),
+      hasUpdate: z.boolean(),
+      repoUrl: z.string(),
+      notes: z.string().nullable(),
+      error: z.string().nullable(),
+    }),
+    async handler() {
+      const fail = (error: string) => ({
+        ok: false,
+        current: APP_CURRENT_VERSION,
+        latest: null,
+        hasUpdate: false,
+        repoUrl: APP_REPO_URL,
+        notes: null,
+        error,
+      });
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 8000);
+      try {
+        const res = await fetch(APP_VERSION_JSON_URL, {
+          signal: controller.signal,
+          headers: { accept: "application/json" },
+        });
+        if (!res.ok) return fail(`http-${res.status}`);
+        const data = (await res.json()) as {
+          version?: unknown;
+          repo?: unknown;
+          notes?: unknown;
+        };
+        const latest =
+          typeof data.version === "string" ? data.version.trim() : "";
+        const cmp = compareSemver(latest, APP_CURRENT_VERSION);
+        if (!latest || cmp == null) return fail("invalid-version");
+        return {
+          ok: true,
+          current: APP_CURRENT_VERSION,
+          latest,
+          hasUpdate: cmp > 0,
+          repoUrl:
+            typeof data.repo === "string" && data.repo.trim()
+              ? data.repo.trim()
+              : APP_REPO_URL,
+          notes:
+            typeof data.notes === "string" && data.notes.trim()
+              ? data.notes.trim()
+              : null,
+          error: null,
+        };
+      } catch {
+        return fail("fetch-failed");
+      } finally {
+        clearTimeout(timer);
+      }
     },
   }),
 
