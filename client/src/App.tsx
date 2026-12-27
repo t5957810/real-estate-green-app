@@ -61,7 +61,7 @@ import {
 } from "./shared/BackToTop";
 import { Toggle as SharedToggle } from "./shared/Toggle";
 
-const VERSION = "v1.0.3";
+const VERSION = "v1.0.4";
 
 /* 檢查更新偏好鍵（伺服器偏好保存）：自動檢查每日最多一次，
    關閉提示後同版號不再跳、更高版號才再跳。 */
@@ -18621,7 +18621,7 @@ function AliasFields({
   return (
     <div className="space-y-3">
       <div>
-        <p className="text-sm font-bold">查詢別名（選填）</p>
+        <p className="text-sm font-bold">查詢別名（可留空）</p>
         <p className="mt-0.5 text-xs leading-relaxed text-[var(--dim)]">
           各來源名稱不一致時填，查證時優先用該來源別名查詢；不填就用社區名稱查。搜尋社區時全部別名都能找到。
         </p>
@@ -19039,9 +19039,13 @@ function AddCommunitySheet({
     required = false,
   ) => (
     <label className="block">
-      <span className="text-sm font-medium">
+      <span className={`text-sm ${required ? "font-bold" : "font-medium"}`}>
         {label}
-        {required && <span className="text-[var(--red)]"> *</span>}
+        {required ? (
+          <span className="font-bold text-[var(--red)]">（必填）</span>
+        ) : (
+          <span className="text-[var(--dim)]">（可留空）</span>
+        )}
       </span>
       <input
         aria-label={label}
@@ -19104,14 +19108,15 @@ function AddCommunitySheet({
         </div>
         <div data-floating-scroll="" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-safe-offset-8 pt-4">
           <div className="rounded-2xl bg-[var(--surface)] px-4 py-3 text-sm leading-relaxed text-[var(--dim)]">
-            <p>新增後會自動送出查證（等同按了更新），以「查證中」出現在首頁。</p>
+            <p>只有社區名稱必填，建商、縣市、行政區、生活圈、查詢別名、來源連結與備註都可以留空，查證時再補上。</p>
+            <p className="mt-1">新增後會自動送出查證（等同按了更新），以「查證中」出現在首頁。</p>
             <p className="mt-1">Muse 預設查證內政部實價登錄後匯入；有提供其他來源連結會一併列入資料來源，不用再按更新按鈕。</p>
           </div>
           <div className="mt-4 space-y-3 rounded-2xl bg-[var(--surface)] p-4">
             {field("name", "社區名稱", "例如：陶朱隱園", true)}
             <div className="grid grid-cols-2 gap-3">
               <label className="block">
-                <span className="text-sm font-medium">縣市</span>
+                <span className="text-sm font-medium">縣市<span className="text-[var(--dim)]">（可留空）</span></span>
                 <span className="relative mt-1 block">
                   <select
                     aria-label="縣市"
@@ -19140,7 +19145,7 @@ function AddCommunitySheet({
                 </span>
               </label>
               <label className="block">
-                <span className="text-sm font-medium">行政區</span>
+                <span className="text-sm font-medium">行政區<span className="text-[var(--dim)]">（可留空）</span></span>
                 <span className="relative mt-1 block">
                   <select
                     aria-label="行政區"
@@ -19173,7 +19178,7 @@ function AddCommunitySheet({
               </label>
             </div>
             {field("lifeCircle", "生活圈", "自由填寫，可留空，查證時補上")}
-            {field("builder", "建商", "例如：潤泰建設")}
+            {field("builder", "建商", "例如：潤泰建設（可留空）")}
             <div className="border-t border-[var(--border)] pt-3">
               <AliasFields
                 values={aliasValuesForm}
@@ -19184,7 +19189,7 @@ function AddCommunitySheet({
             </div>
             <div className="space-y-3">
               <div>
-                <p className="text-sm font-bold">其他來源連結（選填）</p>
+                <p className="text-sm font-bold">其他來源連結（可留空）</p>
                 <p className="mt-0.5 text-xs leading-relaxed text-[var(--dim)]">
                   有其他資料來源頁面可貼上，查證時一併列入資料來源；預設只查內政部實價登錄。
                 </p>
