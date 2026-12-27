@@ -29,7 +29,7 @@
 - 使用者在聊天說「更新社區」時，順便查看 GitHub 最新版（`version.json` 或最新 commit）；經使用者同意可排每週檢查、發現新版通知。沒有同意就不排。
 - 發現新版先通知使用者並說明變更，經使用者同意才更新（使用者說「更新房地產 App」即為同意更新）；不得未經同意自動更新，不得排背景排程自動更新程式。
 - 更新步驟：備份目前版本與資料、拉最新版程式、保留既有社區資料與偏好（資料庫不清空）、建置與 typecheck 驗證、確認版號與四分頁正常後回報。
-- 每次改版同步更新 `package.json` version、App 內版號顯示、server `APP_CURRENT_VERSION` 與根目錄 `version.json`（含 notes 簡短說明變更），四處一致；漏改 server 版號會讓檢查更新誤報有新版。版號同步清單另含文件內版號：`README.md`（版號行＋驗證段）、`INSTALL.md`（驗證段＋更新段）、`AGENTS.md` 開頭版號，改版時全 repo 掃 `1.x.y` 逐處確認（skills 自己的版號與程式註解的歷史版號除外）。
+- 每次改版同步更新 `package.json` version、App 內版號顯示、server `APP_CURRENT_VERSION` 與根目錄 `version.json`（含 notes 簡短說明變更），四處一致；漏改 server 版號會讓檢查更新誤報有新版。版號同步清單另含文件內版號：`README.md`（版號行＋驗證段）、`INSTALL.md`（驗證段＋更新段）、`AGENTS.md` 開頭版號，改版時全 repo 掃 `1.x.y` 逐處確認（skills 自己的版號與程式註解的歷史版號除外）。改版必跑 `python3 scripts/check-version.py`、推版前必過（不一致 exit 非零，不得推送）。
 
 ## 程式與交付
 
