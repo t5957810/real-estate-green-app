@@ -1,5 +1,5 @@
 {
-  "version": "1.0.6",
+  "version": "1.0.7",
   "repo": "https://github.com/t5957810/real-estate-green-app",
-  "notes": "更新提示條加複製按鈕：按一下複製「更新房地產 App」，貼到聊天即可請 Muse 更新。"
+  "notes": "首頁截圖改多張拆圖：四分頁依區塊邊界拆張，預覽逐張看、一次分享全部，執行中可停止；社區頁整頁截圖不變。"
 }
