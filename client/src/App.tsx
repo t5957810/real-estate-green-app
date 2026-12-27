@@ -61,7 +61,7 @@ import {
 } from "./shared/BackToTop";
 import { Toggle as SharedToggle } from "./shared/Toggle";
 
-const VERSION = "v1.0.5";
+const VERSION = "v1.0.6";
 
 /* 檢查更新偏好鍵（伺服器偏好保存）：自動檢查每日最多一次，
    關閉提示後同版號不再跳、更高版號才再跳。 */
@@ -6066,10 +6066,20 @@ function CopyProjectNameButton({
   name,
   toast,
   compact = false,
+  pill = false,
+  successText = "已複製建案名稱",
+  errorText = "複製失敗，請長按建案名稱複製",
+  ariaLabel,
 }: {
   name: string;
   toast: ToastFn;
   compact?: boolean;
+  /* pill：圖示加「複製」文字的膠囊版（v1.0.6 更新提示條用，
+     方便複製「更新房地產 App」貼到聊天）。 */
+  pill?: boolean;
+  successText?: string;
+  errorText?: string;
+  ariaLabel?: string;
 }) {
   const [copied, setCopied] = useState(false);
   const timerRef = useRef(0);
@@ -6103,27 +6113,35 @@ function CopyProjectNameButton({
       setCopied(true);
       window.clearTimeout(timerRef.current);
       timerRef.current = window.setTimeout(() => setCopied(false), 1600);
-      toast("success", "已複製建案名稱");
+      toast("success", successText);
     } else {
-      toast("error", "複製失敗，請長按建案名稱複製");
+      toast("error", errorText);
     }
   };
   return (
     <button
       type="button"
-      aria-label={`複製建案名稱：${name}`}
-      title="複製建案名稱"
+      aria-label={ariaLabel ?? `複製建案名稱：${name}`}
+      title={ariaLabel ?? "複製建案名稱"}
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => {
         e.preventDefault();
         e.stopPropagation();
         void copy();
       }}
-      className={`pressable relative flex ${compact ? "h-5 w-5" : "h-6 w-6"} min-h-0 shrink-0 items-center justify-center rounded-full after:absolute after:-inset-1.5 after:content-['']`}
-      style={{
-        color: copied ? "var(--success)" : "var(--dim)",
-        fontWeight: copied ? 700 : undefined,
-      }}
+      className={
+        pill
+          ? "pressable ml-1.5 inline-flex h-8 shrink-0 select-none items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 align-middle text-[13px] font-semibold text-[var(--blue-tag)] [-webkit-touch-callout:none]"
+          : `pressable relative flex ${compact ? "h-5 w-5" : "h-6 w-6"} min-h-0 shrink-0 items-center justify-center rounded-full after:absolute after:-inset-1.5 after:content-['']`
+      }
+      style={
+        pill
+          ? { color: copied ? "var(--success)" : undefined }
+          : {
+              color: copied ? "var(--success)" : "var(--dim)",
+              fontWeight: copied ? 700 : undefined,
+            }
+      }
     >
       {copied ? (
         <span aria-hidden className={compact ? "text-[13px]" : undefined}>
@@ -6132,6 +6150,7 @@ function CopyProjectNameButton({
       ) : (
         <CopyIcon size={compact ? 13 : 15} />
       )}
+      {pill && <span>{copied ? "已複製" : "複製"}</span>}
     </button>
   );
 }
@@ -33108,6 +33127,14 @@ function Home({
           <div className="min-w-0 flex-1 text-sm leading-relaxed text-[var(--text)]">
             <p className="font-semibold">
               有新版 v{updateBanner.latest}，請在聊天跟你的 Muse 說「更新房地產 App」
+              <CopyProjectNameButton
+                name="更新房地產 App"
+                toast={toast}
+                pill
+                successText="已複製：更新房地產 App"
+                errorText="複製失敗，請手動輸入「更新房地產 App」"
+                ariaLabel="複製「更新房地產 App」"
+              />
             </p>
             {updateBanner.notes && (
               <p className="mt-0.5 text-[13px] text-[var(--dim)]">{updateBanner.notes}</p>
