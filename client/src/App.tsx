@@ -61,7 +61,7 @@ import {
 } from "./shared/BackToTop";
 import { Toggle as SharedToggle } from "./shared/Toggle";
 
-const VERSION = "v1.0.7";
+const VERSION = "v1.0.8";
 
 /* 檢查更新偏好鍵（伺服器偏好保存）：自動檢查每日最多一次，
    關閉提示後同版號不再跳、更高版號才再跳。 */
@@ -6097,7 +6097,7 @@ async function capturePageJpeg(
   }
 }
 
-/** 首頁拆圖規劃（比照手遊營收排名多張拆圖）：在 .exporting-page
+/** 拆圖規劃（比照手遊營收排名多張拆圖）：在 .exporting-page
  *  版面下把首頁依區塊邊界切成多張，每張目標不超過約 2000 CSS px
  *  （手機閱讀與分享友善、不再一張超長圖）。作法：由 root 子節點
  *  往下展開過高的容器（清單、比較各區塊），得到一串不重疊的
@@ -6181,7 +6181,7 @@ function planHomeCaptureParts(root: HTMLElement): HomeCapturePart[] {
         endY: Math.round(b.top),
         label:
           parts.length === 0
-            ? "標題・分頁・篩選"
+            ? "標題・篩選與基本資訊"
             : labelOf(partFirst.el, `第 ${parts.length + 1} 段`),
       });
       partStart = b.top;
@@ -6195,7 +6195,7 @@ function planHomeCaptureParts(root: HTMLElement): HomeCapturePart[] {
     endY: totalH,
     label:
       parts.length === 0
-        ? "標題・分頁・篩選"
+        ? "標題・篩選與基本資訊"
         : labelOf(partFirst?.el ?? root, `第 ${parts.length + 1} 段`),
   });
   /* 尾段太短（只剩版號歷程等）併入前一張，避免多一張近空白圖。 */
@@ -6771,7 +6771,7 @@ function useExportScreenshot(
               <div data-floating-scroll="" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4">
                 <img
                   src={currentPreview?.url}
-                  alt={`${scope === "section" ? "區塊" : scope === "home" ? "首頁拆圖" : "整頁"}截圖預覽：${currentPreview?.fileName ?? ""}`}
+                  alt={`${scope === "section" ? "區塊" : scope === "home" ? "拆圖" : "整頁"}截圖預覽：${currentPreview?.fileName ?? ""}`}
                   className="block h-auto w-full rounded-xl border border-[var(--border)]"
                 />
                 <p className="py-2 text-center text-xs text-[var(--dim)]">
@@ -6843,7 +6843,6 @@ function HeaderActionsMenu({
   toast,
   second,
   verification,
-  splitHome = false,
   darkMode,
   onDarkModeChange,
 }: {
@@ -6858,20 +6857,12 @@ function HeaderActionsMenu({
     info: ProjInfo;
     updatedAt?: string | null;
   };
-  /** 首頁四分頁截圖拆多張（比照手遊營收排名）；社區頁不傳、
-   *  維持整頁一張。 */
-  splitHome?: boolean;
   /** 深色模式目前是否開啟（沒選過跟隨系統，App 層算好傳入）。 */
   darkMode: boolean;
   onDarkModeChange: (v: boolean) => void;
 }) {
   const anchorRef = useRef<HTMLDivElement>(null);
-  const exportCtl = useExportScreenshot(
-    baseName,
-    toast,
-    anchorRef,
-    splitHome ? "home" : "page",
-  );
+  const exportCtl = useExportScreenshot(baseName, toast, anchorRef, "home");
   const [open, setOpen] = useState(false);
   /* 捲動隔離（v1.29.4）：選單開著背景不跟滑。 */
   useScrollLock(open);
@@ -6900,16 +6891,14 @@ function HeaderActionsMenu({
   const exportPhase = exportCtl.phase;
   const exportBusy = exportPhase === "pending" || exportPhase === "completing";
   const secondBusy = second.phase === "pending" || second.phase === "checking";
-  const menuLabel = `更多操作：${second.label}${verification ? "、資料查核明細" : ""}`;
+  const menuLabel = `更多操作：匯出截圖、${second.label}、深色模式${verification ? "、資料查核明細" : ""}`;
   const exportLabel = exportBusy
     ? `停止匯出截圖，目前進度 ${Math.round(exportCtl.progress * 100)}%`
     : exportPhase === "stopping"
       ? "匯出截圖停止中"
       : exportPhase === "completing-error"
         ? "匯出截圖失敗"
-        : splitHome
-          ? "匯出截圖（依區塊拆多張）"
-          : "匯出整頁截圖";
+        : "匯出截圖（依區塊拆多張）";
 
   const selectExport = () => {
     setOpen(false);
@@ -6995,63 +6984,51 @@ function HeaderActionsMenu({
     </button>
   );
 
+  const exportItem = exportBusy ? (
+    <button type="button" role="menuitem" aria-label={exportLabel} onClick={selectExport} className={itemClass}>
+      <span className={iconWrap}><StopIcon /></span>
+      <span className="min-w-0 flex-1 text-[15px] font-medium text-[var(--text)]">停止匯出截圖</span>
+      <span className="tnum shrink-0 text-xs font-semibold text-[var(--dim)]">{Math.round(exportCtl.progress * 100)}%</span>
+    </button>
+  ) : exportPhase === "stopping" ? (
+    <button type="button" role="menuitem" aria-label="匯出截圖停止中" disabled className={itemClass}>
+      <span className={iconWrap} style={{ opacity: 0.55 }}><StopIcon /></span>
+      <span className="min-w-0 flex-1 text-[15px] font-medium text-[var(--text)]">停止中…</span>
+      <span className="shrink-0 text-xs font-semibold text-[var(--dim)]">匯出截圖</span>
+    </button>
+  ) : exportPhase === "completing-error" ? (
+    <button type="button" role="menuitem" aria-label="匯出截圖失敗" disabled className={itemClass}>
+      <span className={`${iconWrap} font-bold`} style={{ color: "var(--red)" }} aria-hidden>✕</span>
+      <span className="min-w-0 flex-1 text-[15px] font-medium text-[var(--text)]">匯出截圖失敗</span>
+    </button>
+  ) : (
+    <button type="button" role="menuitem" aria-label="匯出截圖（依區塊拆多張）" onClick={selectExport} className={itemClass}>
+      <span className={iconWrap} style={{ color: "var(--accent)" }}><CameraIcon /></span>
+      <span className="min-w-0 flex-1 text-[15px] font-medium text-[var(--text)]">匯出截圖</span>
+      <span className="shrink-0 text-xs font-semibold text-[var(--dim)]">依區塊拆多張</span>
+    </button>
+  );
+
   return (
     <div ref={anchorRef} className="relative z-[60] flex shrink-0 items-center gap-2 self-center">
-      {/* 截圖匯出入口：頁面名稱旁相機按鈕（共用定版規格）；
-          執行中變 StopIcon＋進度環，再按一次停止。 */}
-      <button
-        type="button"
-        aria-label={exportLabel}
-        title={exportBusy ? exportLabel : undefined}
-        aria-busy={exportPhase !== "idle"}
-        disabled={exportPhase === "stopping" || exportPhase === "completing-error"}
-        onClick={selectExport}
-        className={`${HEADER_ROUND_BUTTON_CLASS} text-[var(--accent)] disabled:opacity-90`}
-      >
-        <span data-export-exclude="" aria-hidden className="contents">
-          <ProgressRing
-            phase={exportPhase}
-            value={exportPhase === "pending" ? exportCtl.progress : undefined}
-          />
-        </span>
-        {exportBusy || exportPhase === "stopping" ? (
-          <>
-            {/* 畫面顯示停止狀態；匯出圖中改回相機圖示
-                （theme.css .exporting-page 切換），圖裡不留停止方塊。 */}
-            <span
-              aria-hidden
-              className="export-stop-icon inline-flex"
-              style={{ opacity: exportPhase === "stopping" ? 0.55 : 1 }}
-            >
-              <StopIcon />
-            </span>
-            <span aria-hidden className="export-camera-icon hidden">
-              <CameraIcon />
-            </span>
-          </>
-        ) : exportPhase === "completing-error" ? (
-          <span aria-hidden className="font-bold" style={{ color: "var(--red)" }}>
-            ✕
-          </span>
-        ) : (
-          <CameraIcon />
-        )}
-      </button>
       <div className="relative shrink-0 self-center">
         <button
           type="button"
           aria-label={menuLabel}
           aria-haspopup="menu"
           aria-expanded={open}
-          aria-busy={secondBusy}
+          aria-busy={secondBusy || exportBusy}
           onClick={() => setOpen((v) => !v)}
           className={`${HEADER_ROUND_BUTTON_CLASS} text-[var(--accent)]`}
         >
           <span data-export-exclude="" aria-hidden className="contents">
-            <ProgressRing phase={second.phase} />
+            <ProgressRing
+            phase={exportBusy ? exportPhase : second.phase}
+            value={exportPhase === "pending" ? exportCtl.progress : undefined}
+          />
           </span>
           <EllipsisIcon />
-          {secondBusy && (
+          {(secondBusy || exportBusy) && (
             <span
               data-export-exclude=""
               aria-hidden
@@ -7063,10 +7040,12 @@ function HeaderActionsMenu({
         {open && (
           <div
             role="menu"
-            aria-label={`更多操作：${second.label}${verification ? "、資料查核明細" : ""}`}
+            aria-label={menuLabel}
             data-export-exclude=""
             data-floating-panel="" data-floating-scroll="" className="glass-panel pop-enter absolute right-0 top-[calc(100%+8px)] z-[80] max-h-[calc(100dvh-7rem)] w-64 overflow-y-auto overscroll-contain rounded-2xl p-1.5"
           >
+            {exportItem}
+            <div aria-hidden className="mx-3 border-t border-[var(--border)]" />
             {secondItem}
             <div aria-hidden className="mx-3 border-t border-[var(--border)]" />
             <div role="menuitem" className="px-3 py-1">
@@ -33451,7 +33430,6 @@ function Home({
         {/* 相機按鈕截圖匯出（共用定版）＋ … 選單重新整理；
             重新整理中選單項變停止重新整理。 */}
         <HeaderActionsMenu
-          splitHome
           darkMode={darkMode}
           onDarkModeChange={onDarkModeChange}
           baseName={
