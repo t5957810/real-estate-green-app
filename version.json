@@ -1,5 +1,5 @@
 {
-  "version": "1.0.2",
+  "version": "1.0.3",
   "repo": "https://github.com/t5957810/real-estate-green-app",
-  "notes": "名稱統一為房地產 App。"
+  "notes": "同步主版調整：區域截圖、深色模式、新增社區位置、寬表單一捲動容器表頭同步、膠囊陰影。"
 }

@@ -61,12 +61,15 @@ import {
 } from "./shared/BackToTop";
 import { Toggle as SharedToggle } from "./shared/Toggle";
 
-const VERSION = "v1.0.2";
+const VERSION = "v1.0.3";
 
 /* 檢查更新偏好鍵（伺服器偏好保存）：自動檢查每日最多一次，
    關閉提示後同版號不再跳、更高版號才再跳。 */
 const LAST_UPDATE_CHECK_KEY = "lastUpdateCheckAt";
 const DISMISSED_UPDATE_KEY = "dismissedUpdateVersion";
+/* 深色模式偏好鍵（… 選單 toggle，存伺服器）：true 深色、false
+   淺色、沒選過（無此鍵）跟隨系統。 */
+const THEME_CHOICE_KEY = "app-theme-choice";
 type UpdateCheckResult = ApiResponse<typeof api, "checkForUpdate">;
 function compareSemverClient(a: string, b: string): number {
   const parse = (v: string) =>
@@ -168,7 +171,7 @@ function walkLayersFor(selection: WalkMinutesSelection): WalkMinutes[] {
      比較表排序表頭（CompareSortHeaderButton＋sortCompareTableRows，
      點表頭排序/再點切換升降/箭頭標示/偏好記住，表頭 sticky 凍結實底）
      與各房型矩陣表 LayoutMatrixTable（社區列×房型欄、社區欄凍結、
-     房型表頭置頂、sales-scroll＋transform 同步表頭，兩頁共用）
+     房型表單一捲動容器同一 table，兩頁共用）
    - 勾選收合盒：CommunitySelectionBox＋CommunitySelectionRow
      （獲利率／房價比較、捷運地圖三處共用，勾選狀態各頁獨立偏好）
    - 排名長條：RankingBarRow（獲利率長條與單價排名）
@@ -4171,6 +4174,8 @@ function ResaleKingCard({
  *  各房型平均價差與平均／中位獲利率對齊列，獲利王王冠＋買進/賣出/賺多少。
  *  無轉手時顯示尚無，不硬算。 */
 function ResaleProfitCard({
+  projectName,
+  toast,
   stats,
   basePairCount,
   structure,
@@ -4183,6 +4188,8 @@ function ResaleProfitCard({
   buyWindowOptions,
   onOpenCell,
 }: {
+  projectName: string;
+  toast: ToastFn;
   /** 時間條件篩選後的統計（組數、賺賠平、中位、房型、王卡同口徑）。 */
   stats: ResaleProfitStats;
   /** 未套時間條件的轉手組數：區分「尚無轉手」與「此條件下無符合」。 */
@@ -4207,17 +4214,28 @@ function ResaleProfitCard({
   const pickedLossKing = pickResaleKing(pairs, "loss", kingBasis);
   /* 中位為主、平均收起：點「平均」才並列平均欄與房型平均列。 */
   const [showAvg, setShowAvg] = useState(false);
+  const sectionRef = useRef<HTMLElement | null>(null);
   return (
     <section
+      ref={sectionRef}
       aria-label="轉手獲利統計"
       className="rounded-2xl bg-[var(--surface)] px-4 py-4"
     >
+      <SectionScreenshotTitle
+        title={`${projectName}・轉手獲利（${conditionText}・排名基準：${kingBasis === "pct" ? "獲利率" : kingBasis === "annual" ? "年化獲利率" : "金額"}）`}
+      />
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-base font-bold">轉手獲利</h3>
         <span className="flex shrink-0 items-center gap-1">
-          <span className="whitespace-nowrap text-xs text-[var(--dim)]">
+          <span className="whitespace-nowrap text-xs text-[var(--dim)] max-[480px]:hidden">
             同戶交易 2 次以上才計
           </span>
+          <SectionScreenshotButton
+            baseName={`${projectName}-轉手獲利`}
+            toast={toast}
+            sectionRef={sectionRef}
+            label={`截圖${projectName}轉手獲利區塊`}
+          />
           <InfoPopover label="轉手獲利">
             <InfoBlock
               title="計算方式"
@@ -5761,8 +5779,16 @@ async function capturePageJpeg(
     const scrollableY =
       style.overflowY === "auto" || style.overflowY === "scroll";
     if (!scrollableX && !scrollableY) continue;
-    const left = scrollableX ? el.scrollLeft : 0;
-    const top = scrollableY ? el.scrollTop : 0;
+    const expandFull = el.hasAttribute("data-export-expand");
+    const left = expandFull ? 0 : scrollableX ? el.scrollLeft : 0;
+    const top = expandFull ? 0 : scrollableY ? el.scrollTop : 0;
+    if (expandFull) {
+      const prevMaxHeight = el.style.maxHeight;
+      el.style.maxHeight = "none";
+      restore.push(() => {
+        el.style.maxHeight = prevMaxHeight;
+      });
+    }
     const moved: Array<{ child: HTMLElement; transform: string }> = [];
     if (left > 0 || top > 0) {
       Array.from(el.children).forEach((child) => {
@@ -6442,6 +6468,8 @@ function HeaderActionsMenu({
   toast,
   second,
   verification,
+  darkMode,
+  onDarkModeChange,
 }: {
   /** 匯出檔名前綴：社區名稱，或首頁的社區列表／獲利率比較／房價比較。 */
   baseName: string;
@@ -6454,6 +6482,9 @@ function HeaderActionsMenu({
     info: ProjInfo;
     updatedAt?: string | null;
   };
+  /** 深色模式目前是否開啟（沒選過跟隨系統，App 層算好傳入）。 */
+  darkMode: boolean;
+  onDarkModeChange: (v: boolean) => void;
 }) {
   const anchorRef = useRef<HTMLDivElement>(null);
   const exportCtl = useExportScreenshot(baseName, toast, anchorRef);
@@ -6651,6 +6682,14 @@ function HeaderActionsMenu({
             data-floating-panel="" data-floating-scroll="" className="glass-panel pop-enter absolute right-0 top-[calc(100%+8px)] z-[80] max-h-[calc(100dvh-7rem)] w-64 overflow-y-auto overscroll-contain rounded-2xl p-1.5"
           >
             {secondItem}
+            <div aria-hidden className="mx-3 border-t border-[var(--border)]" />
+            <div role="menuitem" className="px-3 py-1">
+              <SharedToggle
+                on={darkMode}
+                onChange={onDarkModeChange}
+                label="深色模式"
+              />
+            </div>
             {verification && (
               <>
                 <div aria-hidden className="mx-3 border-t border-[var(--border)]" />
@@ -9916,35 +9955,11 @@ function Matrix({
   );
   const dense = false;
   const scrollRef = useRef<HTMLDivElement>(null);
-  /* 戶型/戶別標題列在置頂組內、與格子區等寬且共用同一 grid 欄寬（gridStyle），
-     欄位永遠對齊格子。同步不用 scrollLeft（會慢一幀、逐幀 layout），
-     改 passive scroll listener＋rAF 節流，把標題列內層以 transform: translate3d
-     在合成層跟著格子區 scrollLeft 移動，水平捲動絲滑不 lag。 */
-  const headerInnerRef = useRef<HTMLDivElement>(null);
-  const headerRafRef = useRef(0);
-  useEffect(() => {
-    const body = scrollRef.current;
-    if (!body) return;
-    const onScroll = () => {
-      if (headerRafRef.current) return;
-      headerRafRef.current = requestAnimationFrame(() => {
-        headerRafRef.current = 0;
-        const inner = headerInnerRef.current;
-        if (inner)
-          inner.style.transform = `translate3d(${-body.scrollLeft}px, 0, 0)`;
-      });
-    };
-    body.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      body.removeEventListener("scroll", onScroll);
-      if (headerRafRef.current) cancelAnimationFrame(headerRafRef.current);
-      headerRafRef.current = 0;
-    };
-  }, []);
+  /* 單一捲動容器同一 table（主版 v1.41.1 同步）：棟別列、
+     戶別表頭與格子同一容器，表頭 sticky top、樓層 sticky
+     left，不再 scrollLeft／transform 同步。切棟水平歸零。 */
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollLeft = 0;
-    if (headerInnerRef.current)
-      headerInnerRef.current.style.transform = "translate3d(0, 0, 0)";
   }, [active, columnMode]);
   /* 棟別列單列水平捲動：棟數多放不下時該列自己捲（整頁不橫捲、不換行往下疊），
      右邊還有棟別時右緣淡出提示可捲；選中棟別自動捲入可視範圍。 */
@@ -10054,20 +10069,18 @@ function Matrix({
     yearMode === "range" && yearRange
       ? compareSellWindowLabel(makeCustomSellWindow(yearRange))
       : null;
-  /* 置頂偵測：sticky 組 rect.top 貼齊 stickyTop＝正置頂中；
-     未滑到 top 較大、滑超過銷售表底被表身容器底推走 top 較小
-     （v1.12.45 置頂範圍只到表底、圖例區不置頂），
-     兩者都不算置頂。捲動 passive＋rAF 節流，只在狀態翻轉時回報。 */
-  const stickyGroupRef = useRef<HTMLDivElement | null>(null);
+  /* 年份按鈕出現偵測（主版 v1.41.1）：表格容器頂部捲過
+     stickyTop 且底部仍在下方才算置頂中。 */
   const stuckRef = useRef(false);
   useEffect(() => {
     const scroller = pageScroller();
     let raf = 0;
     const check = () => {
       raf = 0;
-      const el = stickyGroupRef.current;
+      const el = scrollRef.current;
       if (!el) return;
-      const stuck = Math.abs(el.getBoundingClientRect().top - stickyTop) < 1.5;
+      const r = el.getBoundingClientRect();
+      const stuck = r.top < stickyTop && r.bottom > stickyTop + 80;
       if (stuck !== stuckRef.current) {
         stuckRef.current = stuck;
         onStuckChange(stuck);
@@ -10092,12 +10105,9 @@ function Matrix({
   /* 格寬固定（使用者要求）：所有建案同一格寬 78px，不因欄數少就拉寬、
      欄多就在區塊內水平捲動（樓層欄凍結）；戶別欄標題與格子共用同一
      grid 欄寬，標題寬度同樣固定一致。 */
-  const gridStyle = {
-    gridTemplateColumns: `2rem repeat(${Math.max(visibleUnits.length, 1)}, 78px)`,
-    width: "max-content",
-    minWidth: "100%",
-    ["--u" as string]: Math.max(visibleUnits.length, 1),
-  } as CSSProperties;
+  const salesTableWidthPx =
+    32 + Math.max(visibleUnits.length, 1) * 78 + (visibleUnits.length + 2) * 3;
+  const salesHeadTopPx = columnMode ? 0 : 60;
   const buildingRowClass =
     "building-scroll relative flex flex-nowrap items-center justify-start gap-1.5 overflow-x-auto";
   const buildingRowStyle: CSSProperties | undefined = buildingFade
@@ -10522,12 +10532,24 @@ function Matrix({
           圖例 ul 留在容器外。flow-root 防置頂組 mt-1.5 margin 穿出
           容器、置頂位置與間距不變；容器不得加 overflow（會讓 sticky
           失效）。單棟無棟別列時置頂組只剩戶別標題列，同樣只到表底。 */}
-      <div className="flow-root">
-      <div ref={stickyGroupRef} className="sticky z-40 mt-1.5" style={{ top: stickyTop }}>
+      <div className="relative mt-2 w-full">
+      <div
+        ref={scrollRef}
+        data-export-expand
+        className="frozen-table-scroll"
+        style={{ maxHeight: "min(74dvh, 48rem)" }}
+        aria-label="銷售表可左右捲動"
+      >
+      <div style={{ width: salesTableWidthPx, minWidth: "100%" }}>
       {/* 棟別切換列（僅多棟）：窄膠囊靠左、單列水平捲動、右緣淡出、選中自動捲入。
           單棟社區 A–I 是戶別欄，沒有棟別列，置頂組只剩戶別標題列。 */}
       {!columnMode && (
-      <div className="glass rounded-[28px] px-3 py-1.5">
+      <div
+        data-freeze-left
+        className="sticky left-0 top-0 z-40 bg-[var(--surface)] pb-1.5"
+        style={{ width: "100cqw" }}
+      >
+      <div className="glass glass-capsule rounded-[28px] px-3 py-1.5">
       <div
         className="w-fit max-w-full rounded-full p-[3px]"
         style={{ background: "color-mix(in srgb, var(--surface2) 62%, transparent)" }}
@@ -10564,6 +10586,7 @@ function Matrix({
           </div>
       </div>
       </div>
+      </div>
       )}
       {/* 戶型/戶別標題列（多棟 A1/A2…、單棟 A–I）：與棟別同組置頂
           （單棟無棟別列時置頂組只剩標題列，上方間距由 sticky 包裝層給）。
@@ -10571,29 +10594,37 @@ function Matrix({
           水平捲動（passive＋rAF，見 headerInnerRef），欄位對齊格子；
           左上角樓層格凍結覆蓋，標題滑到其下不露出（對應樓層欄 sticky left）。
           標題列 blur 降至 8px、樓層角格實底不 blur，減少捲動逐幀重繪。 */}
-      <div
-        className="glass relative mt-1.5 overflow-hidden rounded-2xl"
-        style={{
-          backdropFilter: "blur(8px) saturate(1.4)",
-          WebkitBackdropFilter: "blur(8px) saturate(1.4)",
-          contain: "paint",
-        }}
+      <table
+        className="sales-grid tnum border-separate"
+        data-cols={visibleUnits.length}
+        style={{ tableLayout: "fixed", width: salesTableWidthPx, borderSpacing: 3, marginLeft: -3, ["--u" as string]: Math.max(visibleUnits.length, 1) } as CSSProperties}
       >
-        <div
-          ref={headerInnerRef}
-          className="sales-grid grid w-full items-center gap-[3px] pr-2 will-change-transform"
-          data-cols={visibleUnits.length}
-          style={gridStyle}
-        >
-          <span aria-hidden className="min-h-7" />
-          {visibleUnits.map((u) => {
+        <colgroup>
+          <col style={{ width: 32 }} />
+          {visibleUnits.map((u) => (
+            <col key={u} style={{ width: 78 }} />
+          ))}
+        </colgroup>
+        <thead>
+          <tr>
+            <th
+              scope="col"
+              data-freeze-left
+              className="sticky left-0 z-30 bg-[var(--surface)] text-center align-middle text-xs font-medium text-[var(--dim)] shadow-[3px_0_0_var(--surface),4px_0_0_var(--border),0_3px_0_var(--surface),0_4px_0_var(--border)]"
+              style={{ top: salesHeadTopPx }}
+            >
+              樓層
+            </th>
+            {visibleUnits.map((u) => {
             const short = shortLabels.get(u);
             return (
-              <span
+              <th
                 key={u}
-                className={`relative flex min-h-7 items-center justify-center break-all px-0.5 py-1 text-center font-bold leading-[1.15] ${
+                scope="col"
+                className={`sticky z-20 bg-[var(--surface)] px-0.5 py-1 text-center align-middle font-bold leading-[1.15] shadow-[0_3px_0_var(--surface),0_4px_0_var(--border)] ${
                   (short ?? u).length > 4 ? "text-[11px]" : "text-xs"
                 }`}
+                style={{ top: salesHeadTopPx }}
               >
                 {short ? (
                   <>
@@ -10622,33 +10653,25 @@ function Matrix({
                 ) : (
                   <UnitLabel building={columnMode ? u : active} unit={u} structure={structure} />
                 )}
-              </span>
+              </th>
             );
           })}
-        </div>
-        <span
-          className="absolute inset-y-0 left-0 z-10 flex items-center justify-center bg-[var(--surface)] text-xs font-medium text-[var(--dim)]"
-          style={{ width: "calc(2rem + 3px)" }}
-        >
-          樓層
-        </span>
-      </div>
-      </div>
-      <div className="relative mt-2 w-full">
-        <div
-          ref={scrollRef}
-          className="sales-scroll overflow-x-auto pb-1 pt-2"
-          aria-label="銷售表可左右捲動"
-        >
-        <div className="sales-grid grid w-full items-center gap-[3px] pr-2" data-cols={visibleUnits.length} style={gridStyle}>
+          </tr>
+        </thead>
+        <tbody>
           {floors.map((f) => (
-            <Fragment key={`row-${f}`}>
+            <tr key={`row-${f}`}>
               {/* 樓層欄占位（文字供讀屏）：可見樓層字由捲動容器外的覆蓋層顯示，
                   grid item 的 sticky 只能在自身欄寬內移動、水平捲動會跟著消失，不能靠它凍結。 */}
-              <span className="tnum flex h-[70px] items-center justify-center text-center text-xs font-medium text-transparent">
+              <th
+                scope="row"
+                data-freeze-left
+                className="tnum sticky left-0 z-10 h-[70px] bg-[var(--surface)] text-center align-middle text-xs font-medium text-[var(--dim)] shadow-[3px_0_0_var(--surface),4px_0_0_var(--border)]"
+              >
                 {f}F
-              </span>
+              </th>
               {visibleUnits.map((u) => {
+                const cellContent = (() => {
                 const cell = columnMode
                   ? cellByUnitFloor.get(`${u}|${f}`)
                   : cellMap.get(`${active}|${u}|${f}`);
@@ -10886,30 +10909,20 @@ function Matrix({
                     </span>
                   </button>
                 );
+                })();
+                return (
+                  <td key={`${u}-${f}`} className="p-0 align-middle">
+                    {cellContent}
+                  </td>
+                );
               })}
-            </Fragment>
+            </tr>
           ))}
-        </div>
-        </div>
-        {/* 樓層凍結欄：絕對定位在水平捲動容器外、固定左邊，滑到最右仍可見；
-            實底蓋住從底下穿過的格子，列高/gap 與 grid 相同故逐列對齊，
-            垂直捲動與表格同進退，置頂標題列（z-40）與 dialog/toast 在其上。 */}
-        <div
-          aria-hidden
-          className="pointer-events-none absolute left-0 z-20 flex flex-col gap-[3px] bg-[var(--surface)]"
-          style={{ width: "calc(2rem + 3px)", top: 8 }}
-        >
-          {floors.map((f) => (
-            <span
-              key={`floor-${f}`}
-              className="tnum flex h-[70px] items-center justify-center text-center text-xs font-medium text-[var(--dim)]"
-            >
-              {f}F
-            </span>
-          ))}
-        </div>
-        <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 z-20 w-6 bg-gradient-to-l from-[var(--surface)] to-transparent" />
+        </tbody>
+      </table>
       </div>
+      </div>
+        <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 z-20 w-6 bg-gradient-to-l from-[var(--surface)] to-transparent" />
       </div>
       {/* 圖例在置頂容器外：滑到圖例區時棟別＋戶別置頂組已消失，
           圖例不被蓋住（v1.12.45）。 */}
@@ -15953,6 +15966,8 @@ function layoutTrendAnnotations(
 }
 
 function UnitPriceTrendChart({
+  projectName,
+  toast,
   txs,
   excludeSpecial,
   selection,
@@ -15962,6 +15977,8 @@ function UnitPriceTrendChart({
   onDraftChange,
   defaultRange,
 }: {
+  projectName: string;
+  toast: ToastFn;
   txs: Tx[];
   excludeSpecial: boolean;
   /** 共用時間選項（v1.12.53 與銷售表上方／置頂面板／成交明細
@@ -15978,6 +15995,7 @@ function UnitPriceTrendChart({
 }) {
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
   const [picker, setPicker] = useState<"range" | "years" | null>(null);
+  const sectionRef = useRef<HTMLElement | null>(null);
 
   const model = useMemo(() => {
     const byMonth = new Map<number, number[]>();
@@ -16318,8 +16336,18 @@ function UnitPriceTrendChart({
      卡面只留標題、區間控制與圖，不再擠一整段文字。 */
   const header = (
     <>
+      <SectionScreenshotTitle
+        title={`${projectName}・${title}（區間：${rangeLabel}・${excludeSpecial ? "已剔除特殊交易" : "含特殊交易"}）`}
+      />
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-base font-bold">{title}</h3>
+        <span className="flex items-center gap-1">
+          <SectionScreenshotButton
+            baseName={`${projectName}-${title}`}
+            toast={toast}
+            sectionRef={sectionRef}
+            label={`截圖${projectName}${title}區塊`}
+          />
         <InfoPopover label="成交單價走勢">
           <InfoBlock
             title="目前區間"
@@ -16377,6 +16405,7 @@ function UnitPriceTrendChart({
             ]}
           />
         </InfoPopover>
+        </span>
       </div>
       {controls}
     </>
@@ -16384,7 +16413,7 @@ function UnitPriceTrendChart({
 
   if (model.present.length === 0) {
     return (
-      <section aria-label={title} className="mt-3 rounded-2xl bg-[var(--surface)] p-4">
+      <section ref={sectionRef} aria-label={title} className="mt-3 rounded-2xl bg-[var(--surface)] p-4">
         {header}
         <p className="mt-3 text-sm leading-relaxed text-[var(--dim)]">
           {model.dataSpan === 0
@@ -16512,7 +16541,7 @@ function UnitPriceTrendChart({
   });
 
   return (
-    <section aria-label={title} className="mt-3 rounded-2xl bg-[var(--surface)] p-4">
+    <section ref={sectionRef} aria-label={title} className="mt-3 rounded-2xl bg-[var(--surface)] p-4">
       {header}
       <svg
         viewBox={`0 0 ${W} ${H}`}
@@ -16798,6 +16827,8 @@ const ProjectPage = memo(function ProjectPage({
   initialTarget,
   onBack,
   toast,
+  darkMode,
+  onDarkModeChange,
 }: {
   slug: string;
   prefs: Prefs;
@@ -16816,6 +16847,8 @@ const ProjectPage = memo(function ProjectPage({
   initialTarget?: OpenCellTarget | null;
   onBack: () => void;
   toast: (kind: "success" | "error" | "stopped", text: string) => void;
+  darkMode: boolean;
+  onDarkModeChange: (v: boolean) => void;
 }) {
   /* 社區頁時間條件本地狀態：起始帶入外層目前條件；外層偏好晚到
      （重載直接還原社區頁）且使用者尚未在社區內改選時跟著更新
@@ -17071,7 +17104,7 @@ const ProjectPage = memo(function ProjectPage({
         return;
       }
       if (cell && el) {
-        const scrollerEl = el.closest<HTMLElement>(".sales-scroll");
+        const scrollerEl = el.closest<HTMLElement>(".frozen-table-scroll");
         if (scrollerEl) {
           const er = el.getBoundingClientRect();
           const sr = scrollerEl.getBoundingClientRect();
@@ -17915,6 +17948,8 @@ const ProjectPage = memo(function ProjectPage({
         <HeaderActionsMenu
           baseName={proj.name}
           toast={toast}
+          darkMode={darkMode}
+          onDarkModeChange={onDarkModeChange}
           verification={{
             name: proj.name,
             info,
@@ -18028,6 +18063,8 @@ const ProjectPage = memo(function ProjectPage({
       {!pending && (
         <UnitPriceTrendChart
           key={slug}
+          projectName={proj.name}
+          toast={toast}
           txs={txs}
           excludeSpecial={prefs.excludeSpecial}
           selection={dateSelection}
@@ -18042,6 +18079,8 @@ const ProjectPage = memo(function ProjectPage({
       {!pending && (
         <div className="mt-3">
           <ResaleProfitCard
+            projectName={proj.name}
+            toast={toast}
             stats={profitStats}
             basePairCount={baseProfitStats.pairs.length}
             structure={structure}
@@ -20806,249 +20845,111 @@ function LayoutMatrixTable({
   toast: ToastFn;
   renderCell: (rowIndex: number, label: string) => ReactNode;
 }) {
-  const headInnerRef = useRef<HTMLDivElement | null>(null);
-  const bodyScrollRef = useRef<HTMLDivElement | null>(null);
-  const headXRef = useRef(0);
-  const applyHeadX = useCallback((x: number) => {
-    if (Math.abs(x - headXRef.current) < 0.01) return;
-    headXRef.current = x;
-    const inner = headInnerRef.current;
-    if (inner) inner.style.transform = `translate3d(${-x}px, 0, 0)`;
-  }, []);
-  const momentumRef = useRef(0);
-  const stopMomentum = useCallback(() => {
-    if (momentumRef.current) {
-      cancelAnimationFrame(momentumRef.current);
-      momentumRef.current = 0;
-    }
-  }, []);
-  useEffect(() => stopMomentum, [stopMomentum]);
-  const bodyRef = useCallback(
-    (node: HTMLDivElement | null) => {
-      const prev = bodyScrollRef.current as
-        | (HTMLDivElement & { __layoutSync?: () => void })
-        | null;
-      if (prev?.__layoutSync) {
-        prev.removeEventListener("scroll", prev.__layoutSync);
-        delete prev.__layoutSync;
-      }
-      bodyScrollRef.current = node;
-      if (!node) return;
-      const onScroll = () => applyHeadX(node.scrollLeft);
-      (node as HTMLDivElement & { __layoutSync?: () => void }).__layoutSync =
-        onScroll;
-      node.addEventListener("scroll", onScroll, { passive: true });
-      applyHeadX(node.scrollLeft);
-    },
-    [applyHeadX],
-  );
-  const headDragRef = useRef<{
-    pointerId: number;
-    startX: number;
-    startScrollLeft: number;
-    lastDx: number;
-    lastT: number;
-    velocity: number;
-  } | null>(null);
-  const onHeadPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (e.pointerType === "mouse" && e.button !== 0) return;
-    const body = bodyScrollRef.current;
-    if (!body) return;
-    stopMomentum();
-    headDragRef.current = {
-      pointerId: e.pointerId,
-      startX: e.clientX,
-      startScrollLeft: body.scrollLeft,
-      lastDx: 0,
-      lastT: e.timeStamp,
-      velocity: 0,
-    };
-    e.currentTarget.setPointerCapture(e.pointerId);
-  };
-  const onHeadPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
-    const drag = headDragRef.current;
-    const body = bodyScrollRef.current;
-    if (!drag || !body || e.pointerId !== drag.pointerId) return;
-    const dx = drag.startX - e.clientX;
-    const dt = e.timeStamp - drag.lastT;
-    if (dt > 0) {
-      const v = (dx - drag.lastDx) / dt;
-      drag.velocity = drag.velocity * 0.7 + v * 0.3;
-      drag.lastDx = dx;
-      drag.lastT = e.timeStamp;
-    }
-    body.scrollLeft = drag.startScrollLeft + dx;
-    applyHeadX(body.scrollLeft);
-  };
-  const endHeadDrag = (
-    e: ReactPointerEvent<HTMLDivElement>,
-    momentum: boolean,
-  ) => {
-    const drag = headDragRef.current;
-    if (!drag || e.pointerId !== drag.pointerId) return;
-    headDragRef.current = null;
-    const body = bodyScrollRef.current;
-    if (!momentum || !body || Math.abs(drag.velocity) < 0.05) return;
-    let velocity = drag.velocity;
-    let lastT = performance.now();
-    const step = (t: number) => {
-      const dt = Math.min(t - lastT, 50);
-      lastT = t;
-      const before = body.scrollLeft;
-      body.scrollLeft = before + velocity * dt;
-      applyHeadX(body.scrollLeft);
-      velocity *= Math.exp(-dt / 280);
-      if (Math.abs(velocity) < 0.02 || body.scrollLeft === before) {
-        momentumRef.current = 0;
-        return;
-      }
-      momentumRef.current = requestAnimationFrame(step);
-    };
-    momentumRef.current = requestAnimationFrame(step);
-  };
-  /* 房型欄數/欄寬變化後表身 scrollLeft 可能被夾回範圍，表頭
-     transform 立即跟上，不等 scroll 事件、不錯位一幀。 */
-  useLayoutEffect(() => {
-    const body = bodyScrollRef.current;
-    if (body) applyHeadX(body.scrollLeft);
-  }, [labels.length, numericColRem, applyHeadX]);
-
-  const totalRem = labels.length * numericColRem + 0.5;
+  /* 單一捲動容器同一 table（主版 v1.41.1 同步）：舊三區塊
+     scrollLeft／transform 同步在 iOS 觸控捲動跟不上，表頭與
+     表身錯位、4房表頭被卡掉；改容器內雙向捲動，社區欄
+     sticky left、房型表頭 sticky top、角格雙凍結，物理同捲。
+     容器限高是 sticky top 生效前提；截圖展開全高。 */
+  const totalRem =
+    LAYOUT_MATRIX_NAME_COL_REM + labels.length * numericColRem + 0.5;
   const tableWidth = `max(${totalRem}rem, 100%)`;
-  const colgroup = (
-    <colgroup>
-      {labels.map((label, i) => (
-        <col
-          key={label}
-          style={{
-            width: `${i === labels.length - 1 ? numericColRem + 0.5 : numericColRem}rem`,
-          }}
-        />
-      ))}
-    </colgroup>
-  );
   return (
     <div className="-mx-4 mt-3">
-      {/* 房型表頭置頂凍結列：社區角格固定左端實底，房型欄表頭在
-          overflow hidden 視窗內以 transform 跟表身 scrollLeft 同步。 */}
-      <div className="sticky home-table-sticky-top z-30 flex bg-[var(--surface)] shadow-[0_-8px_0_var(--surface),0_1px_0_var(--border)]">
-        <div
-          className="flex shrink-0 items-end bg-[var(--surface)] pb-1.5 pl-3 pr-2 text-[11px] text-[var(--dim)] shadow-[1px_0_0_var(--border)]"
-          style={{ width: `${LAYOUT_MATRIX_NAME_COL_REM}rem` }}
+      <div
+        tabIndex={0}
+        aria-label={ariaLabel}
+        data-export-expand
+        className="frozen-table-scroll"
+        style={{ maxHeight: "min(78dvh, 44rem)" }}
+      >
+        <table
+          className="tnum border-separate border-spacing-0"
+          style={{ tableLayout: "fixed", width: tableWidth }}
         >
-          社區
-        </div>
-        <div
-          onPointerDown={onHeadPointerDown}
-          onPointerMove={onHeadPointerMove}
-          onPointerUp={(e) => endHeadDrag(e, true)}
-          onPointerCancel={(e) => endHeadDrag(e, false)}
-          className="min-w-0 flex-1 cursor-grab touch-pan-y select-none overflow-hidden active:cursor-grabbing"
-        >
-          <div
-            ref={headInnerRef}
-            className="will-change-transform"
-            style={{
-              width: tableWidth,
-              transform: `translate3d(${-headXRef.current}px, 0, 0)`,
-            }}
-          >
-            <table
-              className="tnum border-separate border-spacing-0"
-              style={{ tableLayout: "fixed", width: tableWidth }}
-            >
-              {colgroup}
-              <thead>
-                <tr>
-                  {labels.map((label, i) => (
-                    <th
-                      key={label}
-                      scope="col"
-                      className={`py-1.5 pl-0.5 text-right align-bottom font-normal ${i === labels.length - 1 ? "pr-4" : "pr-2"}`}
+          <colgroup>
+            <col style={{ width: `${LAYOUT_MATRIX_NAME_COL_REM}rem` }} />
+            {labels.map((label, i) => (
+              <col
+                key={label}
+                style={{
+                  width: `${i === labels.length - 1 ? numericColRem + 0.5 : numericColRem}rem`,
+                }}
+              />
+            ))}
+          </colgroup>
+          <thead>
+            <tr>
+              <th
+                scope="col"
+                data-freeze-left
+                className="sticky left-0 top-0 z-30 bg-[var(--surface)] pb-1.5 pl-3 pr-2 text-left align-bottom text-[11px] font-normal text-[var(--dim)] shadow-[1px_0_0_var(--border),0_1px_0_var(--border)]"
+              >
+                社區
+              </th>
+              {labels.map((label, i) => (
+                <th
+                  key={label}
+                  scope="col"
+                  className={`sticky top-0 z-20 bg-[var(--surface)] py-1.5 pl-0.5 text-right align-bottom font-normal shadow-[0_1px_0_var(--border)] ${i === labels.length - 1 ? "pr-4" : "pr-2"}`}
+                >
+                  <span className="flex items-center justify-end gap-1">
+                    <span
+                      aria-hidden
+                      className="h-2.5 w-2.5 shrink-0 rounded-[3px]"
+                      style={{
+                        background: LAYOUT_COLORS[label] ?? "var(--gray-tag)",
+                      }}
+                    />
+                    <span
+                      className="flex flex-col items-end leading-tight"
+                      style={{
+                        color: LAYOUT_TEXT_COLORS[label] ?? "var(--text)",
+                      }}
                     >
-                      <span className="flex items-center justify-end gap-1">
+                      {layoutLabelLines(label).map((line) => (
                         <span
-                          aria-hidden
-                          className="h-2.5 w-2.5 shrink-0 rounded-[3px]"
-                          style={{
-                            background:
-                              LAYOUT_COLORS[label] ?? "var(--gray-tag)",
-                          }}
-                        />
-                        <span
-                          className="flex flex-col items-end leading-tight"
-                          style={{
-                            color: LAYOUT_TEXT_COLORS[label] ?? "var(--text)",
-                          }}
+                          key={line.text}
+                          className={`whitespace-nowrap font-bold ${line.small ? "text-[11px] font-semibold opacity-85" : "text-[13px]"}`}
                         >
-                          {layoutLabelLines(label).map((line) => (
-                            <span
-                              key={line.text}
-                              className={`whitespace-nowrap font-bold ${line.small ? "text-[11px] font-semibold opacity-85" : "text-[13px]"}`}
-                            >
-                              {line.text}
-                            </span>
-                          ))}
+                          {line.text}
                         </span>
-                      </span>
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-            </table>
-          </div>
-        </div>
-      </div>
-      <div className="flex">
-        {/* 社區凍結欄：捲動區外固定左欄，實底＋右側髮絲線，水平
-            捲動時留住、捲過去的數字不透出。列高與數字列同高對齊。 */}
-        <div
-          className="relative z-20 shrink-0 bg-[var(--surface)] shadow-[1px_0_0_var(--border)]"
-          style={{ width: `${LAYOUT_MATRIX_NAME_COL_REM}rem` }}
-        >
-          {rows.map((row) => (
-            <div
-              key={row.slug}
-              className="flex items-center gap-1 border-t border-[var(--border)] py-1 pl-3 pr-2"
-              style={{ height: `${rowHeightRem}rem` }}
-            >
-              {communityDot(row.colorIndex)}
-              <span className="min-w-0 flex-1 break-words text-[13px] font-bold leading-tight">
-                {row.name}
-              </span>
-              <CopyProjectNameButton name={row.name} toast={toast} compact />
-            </div>
-          ))}
-        </div>
-        <div
-          ref={bodyRef}
-          onPointerDown={stopMomentum}
-          tabIndex={0}
-          aria-label={ariaLabel}
-          className="sales-scroll min-w-0 flex-1 overflow-x-auto"
-        >
-          <table
-            className="tnum border-separate border-spacing-0"
-            style={{ tableLayout: "fixed", width: tableWidth }}
-          >
-            {colgroup}
-            <tbody>
-              {rows.map((row, rowIndex) => (
-                <tr key={row.slug}>
-                  {labels.map((label, i) => (
-                    <td
-                      key={label}
-                      className={`border-t border-[var(--border)] py-1 pl-0.5 text-right align-middle ${i === labels.length - 1 ? "pr-4" : "pr-2"}`}
-                      style={{ height: `${rowHeightRem}rem` }}
-                    >
-                      {renderCell(rowIndex, label)}
-                    </td>
-                  ))}
-                </tr>
+                      ))}
+                    </span>
+                  </span>
+                </th>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row, rowIndex) => (
+              <tr key={row.slug}>
+                <th
+                  scope="row"
+                  data-freeze-left
+                  className="sticky left-0 z-10 bg-[var(--surface)] py-1 pl-3 pr-2 text-left align-middle shadow-[1px_0_0_var(--border)]"
+                  style={{ height: `${rowHeightRem}rem` }}
+                >
+                  <span className="flex items-center gap-1">
+                    {communityDot(row.colorIndex)}
+                    <span className="min-w-0 flex-1 break-words text-[13px] font-bold leading-tight">
+                      {row.name}
+                    </span>
+                    <CopyProjectNameButton name={row.name} toast={toast} compact />
+                  </span>
+                </th>
+                {labels.map((label, i) => (
+                  <td
+                    key={label}
+                    className={`border-t border-[var(--border)] py-1 pl-0.5 text-right align-middle ${i === labels.length - 1 ? "pr-4" : "pr-2"}`}
+                    style={{ height: `${rowHeightRem}rem` }}
+                  >
+                    {renderCell(rowIndex, label)}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
     </div>
   );
@@ -22523,6 +22424,14 @@ const ProfitCompare = memo(function ProfitCompare({
     });
   /* 房型價差平均數顯示開關：預設收起、只看中位，點開才並列平均。 */
   const [showLayoutAvg, setShowLayoutAvg] = useState(false);
+  /* 四區塊區域截圖（主版 v1.41.0 同步）：中位數獲利率、比較表、
+     各房型價差、獲利王／賠售王各一顆截圖膠囊，只截該區塊、
+     預覽加系統分享、執行中可停止，圖內標題帶目前條件。 */
+  const medianSectionRef = useRef<HTMLElement | null>(null);
+  const profitTableSectionRef = useRef<HTMLElement | null>(null);
+  const profitLayoutSectionRef = useRef<HTMLElement | null>(null);
+  const kingsSectionRef = useRef<HTMLElement | null>(null);
+  const profitScreenshotConditionText = `${timeWindowConditionText(buyWindow, sellWindow)}${layoutActive ? `・房型：${activeLayouts.join("、")}` : ""}`;
   /* 獲利王／賠售王：候選組＝時間區間篩選後的 pairs（與長條圖／比較表
      同口徑），選王走共用 pickResaleKing（與社區頁同一邏輯）：排名
      基準金額（預設）／獲利率／年化，年化排除持有不足 1 年、
@@ -23023,9 +22932,19 @@ const ProfitCompare = memo(function ProfitCompare({
       ) : (
         <>
           {ranked.length > 0 ? (
-            <section aria-label="中位數獲利率長條圖" className="rounded-2xl bg-[var(--surface)] px-4 py-4">
+            <section ref={medianSectionRef} aria-label="中位數獲利率長條圖" className="rounded-2xl bg-[var(--surface)] px-4 py-4">
+              <SectionScreenshotTitle
+                title={`獲利率比較・中位數獲利率（${profitScreenshotConditionText}）`}
+              />
               {sectionHead(
                 "中位數獲利率",
+                <span className="flex items-center gap-1">
+                  <SectionScreenshotButton
+                    baseName="獲利率比較-中位數獲利率"
+                    toast={toast}
+                    sectionRef={medianSectionRef}
+                    label="截圖獲利率比較中位數獲利率區塊"
+                  />
                 <InfoPopover label="獲利率比較">
                   <InfoBlock
                     title="計算方式"
@@ -23060,7 +22979,8 @@ const ProfitCompare = memo(function ProfitCompare({
                       "未扣稅費、裝潢",
                     ]}
                   />
-                </InfoPopover>,
+                </InfoPopover>
+                </span>,
               )}
               <div className="mt-3 space-y-2">
                 {ranked.map((row, i) => {
@@ -23167,13 +23087,24 @@ const ProfitCompare = memo(function ProfitCompare({
 
           {/* 對齊比較表 */}
           <section
+            ref={profitTableSectionRef}
             aria-label={resaleFilter === "none" ? (conditionActive ? "無符合轉手社區清單" : "尚無轉手社區清單") : "社區獲利率比較表"}
             className="rounded-2xl bg-[var(--surface)] px-4 py-4"
           >
+            <SectionScreenshotTitle
+              title={`獲利率比較・比較表（${profitScreenshotConditionText}）`}
+            />
             {sectionHead(
               resaleFilter === "none"
                 ? `${conditionActive ? "無符合轉手" : "尚無轉手"}社區（${noDataRows.length} 個）`
                 : "比較表",
+              <span className="flex items-center gap-1">
+                <SectionScreenshotButton
+                  baseName="獲利率比較-比較表"
+                  toast={toast}
+                  sectionRef={profitTableSectionRef}
+                  label="截圖獲利率比較比較表區塊"
+                />
               <InfoPopover label="比較表">
                 <InfoBlock
                   title="中位數為主"
@@ -23193,7 +23124,8 @@ const ProfitCompare = memo(function ProfitCompare({
                     "僅 1–2 組標示筆數不足，0 組無符合轉手",
                   ]}
                 />
-              </InfoPopover>,
+              </InfoPopover>
+              </span>,
             )}
             <CompareSortSummary
               rules={tableSort}
@@ -23489,9 +23421,19 @@ const ProfitCompare = memo(function ProfitCompare({
 
           {/* 各房型價差矩陣 */}
           {ranked.length > 0 && layoutLabels.length > 0 && (
-            <section aria-label="各房型中位數價差" className="rounded-2xl bg-[var(--surface)] px-4 py-4">
+            <section ref={profitLayoutSectionRef} aria-label="各房型中位數價差" className="rounded-2xl bg-[var(--surface)] px-4 py-4">
+              <SectionScreenshotTitle
+                title={`獲利率比較・各房型價差（${profitScreenshotConditionText}）`}
+              />
               {sectionHead(
                 "各房型價差",
+                <span className="flex items-center gap-1">
+                  <SectionScreenshotButton
+                    baseName="獲利率比較-各房型價差"
+                    toast={toast}
+                    sectionRef={profitLayoutSectionRef}
+                    label="截圖獲利率比較各房型價差區塊"
+                  />
                 <InfoPopover label="各房型價差">
                   <InfoBlock
                     title="看這張表"
@@ -23510,7 +23452,8 @@ const ProfitCompare = memo(function ProfitCompare({
                       "排除特殊交易（含透天、店面/一樓、事務所）與解約",
                     ]}
                   />
-                </InfoPopover>,
+                </InfoPopover>
+                </span>,
               )}
               <div className="mt-2 flex items-center justify-between gap-2">
                 <span className="whitespace-nowrap text-xs text-[var(--dim)]">
@@ -23607,9 +23550,19 @@ const ProfitCompare = memo(function ProfitCompare({
 
           {/* 獲利王／賠售王 */}
           {(kings.length > 0 || lossKings.length > 0) && (
-            <section aria-label="各社區獲利王與賠售王" className="rounded-2xl bg-[var(--surface)] px-4 py-4">
+            <section ref={kingsSectionRef} aria-label="各社區獲利王與賠售王" className="rounded-2xl bg-[var(--surface)] px-4 py-4">
+              <SectionScreenshotTitle
+                title={`獲利率比較・獲利王／賠售王（${profitScreenshotConditionText}・排名基準：${kingBasis === "pct" ? "獲利率" : kingBasis === "annual" ? "年化獲利率" : "金額"}）`}
+              />
               {sectionHead(
                 "獲利王／賠售王",
+                <span className="flex items-center gap-1">
+                  <SectionScreenshotButton
+                    baseName="獲利率比較-獲利王賠售王"
+                    toast={toast}
+                    sectionRef={kingsSectionRef}
+                    label="截圖獲利率比較獲利王賠售王區塊"
+                  />
                 <InfoPopover label="獲利王與賠售王">
                   <InfoBlock
                     title="怎麼選"
@@ -23630,7 +23583,8 @@ const ProfitCompare = memo(function ProfitCompare({
                       "持有不足 0.5 年年化不計，顯示年化 —",
                     ]}
                   />
-                </InfoPopover>,
+                </InfoPopover>
+                </span>,
               )}
               <div className="mt-3">
                 <KingBasisSegmented
@@ -28814,7 +28768,7 @@ function SectionScreenshotButton({
             if (busy) ctl.stop();
             else if (ctl.phase === "idle") void ctl.start();
           }}
-          className="glass pressable relative flex h-10 w-full items-center justify-center gap-1.5 overflow-hidden rounded-full px-3 text-sm font-semibold text-[var(--accent)] disabled:opacity-90"
+          className="glass glass-capsule pressable relative flex h-10 w-full items-center justify-center gap-1.5 overflow-hidden rounded-full px-3 text-sm font-semibold text-[var(--accent)] disabled:opacity-90"
         >
           {busy || ctl.phase === "stopping" ? (
             <span
@@ -31721,6 +31675,8 @@ function Home({
   onBuyWindowChange,
   onOpen,
   toast,
+  darkMode,
+  onDarkModeChange,
 }: {
   home: HomeData | undefined;
   /** 獲利王／賠售王排名基準（App 層共用狀態，與社區頁同一份偏好）。 */
@@ -31733,6 +31689,8 @@ function Home({
   onBuyWindowChange: (v: CompareBuyWindow) => void;
   onOpen: (slug: string, target?: OpenCellTarget) => void;
   toast: (kind: "success" | "error" | "stopped", text: string) => void;
+  darkMode: boolean;
+  onDarkModeChange: (v: boolean) => void;
 }) {
   const queryClient = useQueryClient();
   /* 搜尋關鍵字存伺服器偏好（v1.9.89）：trim 後保存、重新開啟還原，
@@ -33079,9 +33037,25 @@ function Home({
             </button>
           </div>
         </div>
+        {/* 新增社區移到標題列右側玻璃膠囊（主版 v1.41.0 同步）：
+            四 tab 同位置，不跟過濾條件放同一區。 */}
+        <div className="flex shrink-0 items-center gap-2 self-center">
+          <button
+            type="button"
+            aria-label="新增社區"
+            onClick={() => setAdding(true)}
+            className="glass pressable flex h-11 shrink-0 items-center gap-1 rounded-full px-4 text-sm font-semibold text-[var(--accent)]"
+          >
+            <span aria-hidden className="text-base leading-none">
+              ＋
+            </span>
+            新增社區
+          </button>
         {/* 相機按鈕截圖匯出（共用定版）＋ … 選單重新整理；
             重新整理中選單項變停止重新整理。 */}
         <HeaderActionsMenu
+          darkMode={darkMode}
+          onDarkModeChange={onDarkModeChange}
           baseName={
             homeTab === "compare"
               ? "獲利率比較"
@@ -33111,6 +33085,7 @@ function Home({
             },
           }}
         />
+        </div>
       </header>
 
       {updateBanner && (
@@ -33454,19 +33429,6 @@ function Home({
             ariaLabel: "依資料查核狀態過濾社區",
           },
         ]}
-        trailingAction={
-          <button
-            type="button"
-            aria-label="新增社區"
-            onClick={() => setAdding(true)}
-            className="pressable flex h-11 shrink-0 items-center gap-1 rounded-full bg-[var(--surface2)] px-4 text-sm font-semibold text-[var(--accent)]"
-          >
-            <span aria-hidden className="text-base leading-none">
-              ＋
-            </span>
-            新增社區
-          </button>
-        }
       >
         <div className="mt-2.5 flex items-center gap-2">
           <FavoritesOnlyToggle
@@ -33746,6 +33708,41 @@ export function App() {
     },
     [push, queryClient],
   );
+  /* 深色模式（… 選單 toggle）：沒選過跟隨系統，選過存伺服器
+     偏好（THEME_CHOICE_KEY）重開還原；data-theme 套在 html，
+     theme.css 深色變數與 light-dark() 跟著切。 */
+  const darkTouchedRef = useRef(false);
+  const [darkMode, setDarkModeState] = useState<boolean | null>(null);
+  const [systemDark, setSystemDark] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-color-scheme: dark)").matches,
+  );
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const onChange = () => setSystemDark(mq.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+  useEffect(() => {
+    if (darkTouchedRef.current || !home.data) return;
+    const raw = home.data.prefs?.[THEME_CHOICE_KEY];
+    if (raw === "dark" || raw === true) setDarkModeState(true);
+    else if (raw === "light" || raw === false) setDarkModeState(false);
+  }, [home.data]);
+  useEffect(() => {
+    if (darkMode == null) delete document.documentElement.dataset.theme;
+    else document.documentElement.dataset.theme = darkMode ? "dark" : "light";
+  }, [darkMode]);
+  const onDarkModeChange = useCallback(
+    (v: boolean) => {
+      darkTouchedRef.current = true;
+      setDarkModeState(v);
+      saveLivingPref(THEME_CHOICE_KEY, v ? "dark" : "light", "深色模式保存失敗，下次開啟可能未還原");
+    },
+    [saveLivingPref],
+  );
+  const effectiveDark = darkMode ?? systemDark;
   const saveTimer = useRef<number | undefined>(undefined);
   const prefsLoadedRef = useRef(false);
 
@@ -33884,6 +33881,8 @@ export function App() {
           initialTarget={pendingTarget}
           onBack={back}
           toast={push}
+          darkMode={effectiveDark}
+          onDarkModeChange={onDarkModeChange}
         />
       ) : home.data ? (
         /* 已有首頁資料時背景重抓/失敗都原地顯示，不閃載入或錯誤頁 */
@@ -33897,6 +33896,8 @@ export function App() {
           onBuyWindowChange={onBuyWindowChange}
           onOpen={open}
           toast={push}
+          darkMode={effectiveDark}
+          onDarkModeChange={onDarkModeChange}
         />
       ) : home.isPending ? (
         <p className="px-4 py-16 text-center text-sm text-[var(--dim)]">載入中…</p>

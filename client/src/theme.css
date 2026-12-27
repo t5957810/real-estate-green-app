@@ -170,7 +170,8 @@
   --glass-dialog-shadow: var(--float-shadow);
   --glass-morph-bg: #ffffff;
   --glass-border: rgba(255, 255, 255, 0.75);
-  --glass-shadow: var(--float-shadow);
+  --glass-shadow: 0 3px 12px rgba(0, 0, 0, 0.07), 0 1px 3px rgba(0, 0, 0, 0.05);
+  --capsule-shadow: 0 2px 9px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.07); /* 卡片內膠囊小柔陰影貼合圓角，不被下一列切方（主版同步） */
   --radius: 16px;
   --space-surface: var(--surface);
   --space-surface-alt: var(--surface2);
@@ -180,7 +181,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg: #000000;
     --surface: #1c1c1e;
     --surface2: #2c2c2e;
@@ -268,9 +269,103 @@
     --glass-dialog-shadow: var(--float-shadow);
     --glass-morph-bg: #2c2c2e;
     --glass-border: rgba(255, 255, 255, 0.22);
-    --glass-shadow: var(--float-shadow);
+    --glass-shadow: 0 3px 12px rgba(0, 0, 0, 0.32), 0 1px 3px rgba(0, 0, 0, 0.22);
+    --capsule-shadow: 0 2px 9px rgba(0, 0, 0, 0.34), 0 1px 2px rgba(0, 0, 0, 0.24);
+  }}
+/* 深色模式手動開啟（… 選單 toggle）：與系統深色同一組值 */
+
+  :root[data-theme="dark"] {
+    --bg: #000000;
+    --surface: #1c1c1e;
+    --surface2: #2c2c2e;
+    --text: #f5f5f7;
+    --dim: #a1a1a6;
+    --border: #38383a;
+    --accent: #0a84ff;
+    --success: #64b5ff;
+    --success-bg: rgba(10, 132, 255, 0.24);
+    /* 銷售表已登錄格底深色版：深藍灰，與未登錄深灰、特殊深琥珀斜紋區分 */
+    --cell-registered-bg: #232c3d;
+    /* 日期標籤深色版（B 白底藍框）：近白底不刺眼、深藍字維持
+       對比、藍框提亮一階在深藍灰格底上清楚 */
+    --cell-date-bg: #eef2f7;
+    --cell-date-text: #0b3d91;
+    --cell-date-border: #3b82f6;
+    --yellow-tag: #fde68a;
+    --yellow-bg: rgba(234, 179, 8, 0.32);
+    --total-ping-bg: rgba(59, 91, 219, 0.38);
+    --total-ping-text: #bcd3ff;
+    --presale-bg: rgba(234, 88, 12, 0.38);
+    --presale-text: #ffb37a;
+    --grass-bg: rgba(101, 163, 13, 0.35);
+    --grass-text: #c4f09a;
+    --badge-bg: #e79703; /* 獲利王金色王冠底：使用者附圖取色 #E79703，白字（圖例共用） */
+    --count-badge-bg: #0a84ff; /* 歷次交易次數徽章深色版藍，白字 */
+    --up: #ff6b6b;
+    --up-on: #3d0000; /* 深色模式鮮紅圓底較淺，↑ 改深字 */
+    /* 明細上漲膠囊深色版：紅底略提亮配白字（對比約 4.8:1），
+       在黑底上仍清楚，不用亮紅文字色作底 */
+    --up-bg: #d92c36;
+    --up-bg-on: #ffffff;
+    /* 深色模式下跌文字直接用附圖螢光綠原色（黑底對比約 15:1）；
+       填色上的深綠字不變 */
+    --down: #01ff00;
+    --down-text: #01ff00;
+    --down-on: #003d00;
+    /* 深色模式上漲亮紅框略提亮，黑底上與螢光綠跌框拉開 */
+    --rise-frame: #ff3b30;
+    --rise-frame-text: #ff6961;
+    /* 選取格深色版（v1.12.31）：黑框在深色格底看不見，深色模式
+       改近白細框＋半透明白加深底，寬度同淺色 3px。 */
+    --selected-frame: #f5f5f7;
+    --selected-bg: rgba(255, 255, 255, 0.14);
+    --selected-overlay: rgba(255, 255, 255, 0.18);
+    --blue-tag: #7cc0ff;
+    --blue-bg: rgba(10, 132, 255, 0.24);
+    --orange: #ff9f0a;
+    --orange-bg: #3d2a08;
+    --gray-tag: #c7c7cc;
+    --gray-bg: #2c2c2e;
+    --special-bg: #3a2d15;
+    --special-stripe: #4d3c1d;
+    --special-text: #f0d29a;
+    --special-dim: #d3af72;
+    --special-tag-bg: #5c471e;
+    --special-tag-text: #f7e3b0;
+    --special-accent: #e5ac3d;
+    --switch-off: #39393d;
+    --red: #ff453a;
+    --unit-price: #f01800;
+    --red-bg: #3d1114;
+    --bldg-0: #5eb1ff; --bldg-0-bg: rgba(94, 177, 255, 0.22);
+    --bldg-1: #ff9f0a; --bldg-1-bg: rgba(255, 159, 10, 0.2);
+    --bldg-2: #ffd60a; --bldg-2-bg: rgba(255, 214, 10, 0.22);
+    --bldg-3: #64d2ff; --bldg-3-bg: rgba(100, 210, 255, 0.2);
+    --bldg-4: #7aa2ff; --bldg-4-bg: rgba(59, 91, 219, 0.3);
+    --bldg-5: #ff7a45; --bldg-5-bg: rgba(255, 122, 69, 0.2);
+    --bldg-6: #f2b824; --bldg-6-bg: rgba(242, 184, 36, 0.2);
+    --bldg-7: #c7c7cc; --bldg-7-bg: rgba(199, 199, 204, 0.2);
+    --bldg-8: #4fd8e8; --bldg-8-bg: rgba(79, 216, 232, 0.2);
+    --layout-1: #facc15; --layout-1-text: #fde68a;
+    --layout-2: #2f8bff; --layout-2-text: #6cb2ff;
+    --layout-3: #ff8a1e; --layout-3-text: #ffa64d;
+    --layout-4: #3b5bdb; --layout-4-text: #93b4ff;
+    --layout-store: #f2b824; --layout-store-text: #ffcf4d;
+    --layout-townhouse: #0ea5e9; --layout-townhouse-text: #7dd3fc;
+    --layout-office: #7d7aff; --layout-office-text: #a5a3ff;
+    --glass: rgba(44, 44, 46, 0.58);
+    /* 深色模式 dialog 同步提高不透明度，底色維持深灰、白字清楚，
+       與背後深色格子靠邊框與陰影拉開；morph 同色不跳色。 */
+    --glass-dialog-bg: rgba(44, 44, 46, 0.98);
+    --glass-dialog-border: rgba(255, 255, 255, 0.3);
+    --float-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), 0 2px 6px rgba(0, 0, 0, 0.25);
+    --glass-dialog-shadow: var(--float-shadow);
+    --glass-morph-bg: #2c2c2e;
+    --glass-border: rgba(255, 255, 255, 0.22);
+    --glass-shadow: 0 3px 12px rgba(0, 0, 0, 0.32), 0 1px 3px rgba(0, 0, 0, 0.22);
+    --capsule-shadow: 0 2px 9px rgba(0, 0, 0, 0.34), 0 1px 2px rgba(0, 0, 0, 0.24);
   }
-}
+
 
 /* No grey flash on press, anywhere: kill the iOS tap highlight and the
    SDK-injected :hover/:active grey gradient overlay on interactive
@@ -343,12 +438,15 @@ html body textarea:focus {
   transition: box-shadow 150ms ease;
 }
 @media (prefers-color-scheme: dark) {
-  html body input:not([type="checkbox"], [type="radio"]):focus,
-  html body select:focus,
-  html body textarea:focus {
+  :root:not([data-theme="light"]) html body input:not([type="checkbox"], :root:not([data-theme="light"]) [type="radio"]):focus, :root:not([data-theme="light"]) html body select:focus, :root:not([data-theme="light"]) html body textarea:focus {
+    box-shadow: 0 0 0 2px rgba(10, 132, 255, 0.6);
+  }}
+/* 深色模式手動開啟（… 選單 toggle）：與系統深色同一組值 */
+
+  :root[data-theme="dark"] html body input:not([type="checkbox"], :root[data-theme="dark"] [type="radio"]):focus, :root[data-theme="dark"] html body select:focus, :root[data-theme="dark"] html body textarea:focus {
     box-shadow: 0 0 0 2px rgba(10, 132, 255, 0.6);
   }
-}
+
 @media (prefers-reduced-motion: reduce) {
   html body input:not([type="checkbox"], [type="radio"]):focus,
   html body select:focus,
@@ -404,6 +502,25 @@ body {
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow);
 }
+.glass-capsule { box-shadow: var(--capsule-shadow); }
+.capsule-shadow-ring { box-shadow: var(--capsule-shadow), inset 0 0 0 1px var(--border); }
+/* 單一捲動容器寬表（主版 v1.41.1 同步）：表頭表身同一 table
+   物理同捲，sticky 凍結欄列；容器限高內部雙向捲動。 */
+.frozen-table-scroll {
+  -webkit-overflow-scrolling: touch;
+  overflow: auto;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+  container-type: inline-size;
+}
+.frozen-table-scroll::-webkit-scrollbar { width: 4px; height: 4px; }
+.frozen-table-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+.exporting-page .frozen-table-scroll {
+  overflow: hidden !important;
+  max-height: none !important;
+}
 
 /* 社區頁置頂 Title 列（v1.12.54 使用者附 iOS 設定截圖澄清
    「這種延展」）：全幅延展貼齊螢幕左右邊緣、無圓角、無卡片
@@ -426,10 +543,15 @@ body {
   box-shadow: var(--glass-shadow);
 }
 @media (prefers-color-scheme: dark) {
-  .glass-panel {
+  :root:not([data-theme="light"]) .glass-panel {
+    background: rgba(44, 44, 46, 0.985);
+  }}
+/* 深色模式手動開啟（… 選單 toggle）：與系統深色同一組值 */
+
+  :root[data-theme="dark"] .glass-panel {
     background: rgba(44, 44, 46, 0.985);
   }
-}
+
 
 /* 浮動 dialog 共用底（明細／查核明細／說明／門牌）：白一點、
    高不透明度玻璃，拖曳與靜止同外觀（拖曳不改 class／底色）。 */
@@ -1141,7 +1263,7 @@ body {
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent);
 }
 @media (prefers-color-scheme: dark) {
-  .liquid-glass-tabs {
+  :root:not([data-theme="light"]) .liquid-glass-tabs {
     /* 深色定住平面：整列實心深灰、細邊框，無 blur 無高光；
        選中亮藍、未選中白色 */
     --lg-blue: #0a84ff;
@@ -1149,7 +1271,7 @@ body {
     background: #242426;
     border-color: rgba(255, 255, 255, 0.14);
   }
-  .lg-tab-capsule {
+  :root:not([data-theme="light"]) .lg-tab-capsule {
     /* 深色按壓玻璃層：半透明中灰、模糊透字，亮邊與邊框
        只隨 --lg-press 出現 */
     background: linear-gradient(180deg, rgba(122, 122, 128, 0.62), rgba(104, 104, 110, 0.58));
@@ -1158,11 +1280,40 @@ body {
       inset 0 1px 0 rgba(255, 255, 255, calc(var(--lg-press, 0) * 0.7)),
       inset 0 0 0 1px rgba(255, 255, 255, calc(var(--lg-press, 0) * 0.3));
   }
-  .lg-tab-capsule::before {
+  :root:not([data-theme="light"]) .lg-tab-capsule::before {
+    /* 深色定住膠囊實心深灰平面，明顯淺於整列；按壓淡出轉玻璃 */
+    background: #505054;
+  }}
+/* 深色模式手動開啟（… 選單 toggle）：與系統深色同一組值 */
+
+  :root[data-theme="dark"] .liquid-glass-tabs {
+    /* 深色定住平面：整列實心深灰、細邊框，無 blur 無高光；
+       選中亮藍、未選中白色 */
+    --lg-blue: #0a84ff;
+    --lg-ink: #ffffff;
+    background: #242426;
+    border-color: rgba(255, 255, 255, 0.14);
+  }
+  :root[data-theme="dark"] .lg-tab-capsule {
+    /* 深色按壓玻璃層：半透明中灰、模糊透字，亮邊與邊框
+       只隨 --lg-press 出現 */
+    background: linear-gradient(180deg, rgba(122, 122, 128, 0.62), rgba(104, 104, 110, 0.58));
+    border-color: rgba(255, 255, 255, calc(var(--lg-press, 0) * 0.42));
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, calc(var(--lg-press, 0) * 0.7)),
+      inset 0 0 0 1px rgba(255, 255, 255, calc(var(--lg-press, 0) * 0.3));
+  }
+  :root[data-theme="dark"] .lg-tab-capsule::before {
     /* 深色定住膠囊實心深灰平面，明顯淺於整列；按壓淡出轉玻璃 */
     background: #505054;
   }
-}
+
 @media (prefers-reduced-motion: reduce) {
   .lg-tab-btn, .lg-tab-label { transition: none; }
 }
+
+/* 深色模式手動切換（… 選單 toggle，偏好存伺服器）：沒選過跟隨
+   系統（無 data-theme）；選過以 data-theme 為準，light-dark()
+   共用元件跟著 color-scheme 切換。 */
+:root[data-theme="dark"] { color-scheme: dark; }
+:root[data-theme="light"] { color-scheme: light; }
