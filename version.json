@@ -1,5 +1,5 @@
 {
-  "version": "1.0.4",
+  "version": "1.0.5",
   "repo": "https://github.com/t5957810/real-estate-green-app",
-  "notes": "同步主版調整：新增社區只有社區名稱必填（粗體＋紅字必填），建商、縣市、行政區、生活圈、查詢別名、來源連結與備註標示可留空。"
+  "notes": "修正加入其他來源後顯示欄位沒填到的問題：來源摘要欄位規格寫死（status／count／avgUnitPriceWan／queriedAt 完整範例）、匯入缺欄 warnings 逐列明列、社區卡均價缺值依明細推算、首頁 tab 置頂列不透字、生活機能試算與查核七項文件補齊。"
 }

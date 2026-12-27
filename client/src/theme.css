@@ -1028,6 +1028,20 @@ body {
    文字置中、距邊由格寬與 flexGrow 保證；社區頁
    「完整版｜Green」兩格寬列照共用 px-6 生效。
    Green 版 v1.0.1 同步此適配，與完整版呈現一致。 */
+/* 首頁 tab 置頂列不透明底（v1.0.5，本地適配層、非共用
+   LiquidGlassTabs 本體）：置頂列原本只有膠囊本身不透明，
+   膠囊上方 safe-area 間距、左右頁面邊距與膠囊圓角外側
+   都是透明，捲動時篩選卡與下方內容文字從這些縫透出、
+   與 tab 文字重疊。整列鋪頁面底色 --bg（淺深色自動跟隨），
+   上下以同色 box-shadow 補滿間距縫；外觀與靜止時頁面底
+   同色、不加陰影分層、不改膠囊樣式。匯出期間 sticky 已
+   還原文件流，底色同頁面底不影響截圖。 */
+.home-tab-sticky {
+  background: var(--bg);
+  box-shadow:
+    0 -16px 0 var(--bg),
+    0 8px 0 var(--bg);
+}
 .home-liquid-tabs .lg-tab-btn {
   padding-left: 0.25rem;
   padding-right: 0.25rem;

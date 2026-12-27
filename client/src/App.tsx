@@ -61,7 +61,7 @@ import {
 } from "./shared/BackToTop";
 import { Toggle as SharedToggle } from "./shared/Toggle";
 
-const VERSION = "v1.0.4";
+const VERSION = "v1.0.5";
 
 /* 檢查更新偏好鍵（伺服器偏好保存）：自動檢查每日最多一次，
    關閉提示後同版號不再跳、更高版號才再跳。 */
@@ -32809,7 +32809,13 @@ function Home({
         {projects.map((p) => {
           const info = p.data as unknown as ProjInfo;
           const agg = info.aggregate;
-          const aggAvg = agg?.avgUnitPriceWan ?? agg?.unitPriceAvgWan;
+          // 均價缺值推算（v1.0.5）：匯入沒填 aggregate 彙總時，
+          // 用伺服器依明細現算的均價（排除特殊交易與疑重複、
+          // 與單價範圍同口徑，getHome unitPriceAvgWan），
+          // 舊資料卡片不再只顯示「—」；有彙總值仍以彙總為準、
+          // avgLabel 口徑標示不變。
+          const aggAvg =
+            agg?.avgUnitPriceWan ?? agg?.unitPriceAvgWan ?? p.unitPriceAvgWan ?? undefined;
           // 單價範圍一律排除特殊交易（v1.12.57）：有明細就用伺服器
           // 依明細現算的不含特殊交易範圍；無明細（只有彙總）才用
           // 匯入彙總值。
@@ -33134,9 +33140,12 @@ function Home({
           同列右側留搜尋／篩選小膠囊（例如房價比較旁邊），
           tab 列動態縮寬、字級
           流體縮小不換行不截斷（照置頂同列規則），小膠囊徽章
+          （v1.0.5：置頂列本地適配層加不透明頁面底色
+          .home-tab-sticky，捲動時篩選卡文字不從膠囊上下左右
+          透出；共用 LiquidGlassTabs 本體不改。）
           顯示目前生效篩選數，點按展開回原本搜尋卡；展開／縮起
           320ms 平順，凍結表頭跟著上移／下移不被蓋。 */}
-      <div className="sticky top-safe-offset-2 z-40 mt-4 flex items-center">
+      <div className="home-tab-sticky sticky top-safe-offset-2 z-40 -mx-4 mt-4 flex items-center px-4">
         {/* v1.34.0 首頁四 tab 換跨工具共用 LiquidGlassTabs
             ：定住實心灰膠囊平面、
             選中藍色加粗、按住放大約 1.10 變淺轉半透明玻璃、

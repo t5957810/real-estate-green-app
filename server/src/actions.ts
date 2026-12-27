@@ -1035,6 +1035,103 @@ function updateState(
   };
 }
 
+
+/* 來源摘要欄位檢查（v1.0.5）：UI「資料來源」卡與「來源與
+   差異」只在 status="verified" 時顯示 count／
+   avgUnitPriceWan／minUnitPriceWan／maxUnitPriceWan／
+   queriedAt；status 缺漏或非 verified 一律顯示待查證，
+   note 裡寫了筆數也不會被讀出來。文件範例過去只列
+   source／count／url／note，查證完成卻沒填 status 與均價
+   欄位名，畫面整排待查證。本檢查只回 warnings、不擋匯入，
+   舊資料仍可顯示；缺哪欄逐列明列，查證端照 warnings 補齊
+   再匯入一次即可。完整範例見 docs/IMPORT.md
+   sourceSummaries 節。 */
+function sourceSummaryWarnings(data: Record<string, unknown>): string[] {
+  const warnings: string[] = [];
+  const raw = data["sourceSummaries"];
+  if (raw == null) return warnings;
+  if (!Array.isArray(raw)) {
+    warnings.push(
+      "sourceSummaries 須為陣列 [{source, status, count, avgUnitPriceWan, minUnitPriceWan, maxUnitPriceWan, queriedAt, url, note}]，目前不是陣列，資料來源卡無法顯示筆數與均價",
+    );
+    return warnings;
+  }
+  const wrongKeys: Record<string, string> = {
+    avg: "avgUnitPriceWan",
+    avgPrice: "avgUnitPriceWan",
+    averageUnitPrice: "avgUnitPriceWan",
+    averageUnitPriceWan: "avgUnitPriceWan",
+    unitPriceAvgWan: "avgUnitPriceWan",
+    counts: "count",
+    totalCount: "count",
+    transactionCount: "count",
+    queryDate: "queriedAt",
+    checkedAt: "queriedAt",
+  };
+  raw.forEach((row, i) => {
+    if (!row || typeof row !== "object" || Array.isArray(row)) {
+      warnings.push(`sourceSummaries[${i}] 不是物件，資料來源卡無法顯示這一列`);
+      return;
+    }
+    const r = row as Record<string, unknown>;
+    const label =
+      typeof r["source"] === "string" && r["source"].trim()
+        ? `「${r["source"].trim()}」`
+        : `sourceSummaries[${i}]`;
+    if (typeof r["source"] !== "string" || !r["source"].trim())
+      warnings.push(`${label} 缺 source（來源名稱），資料來源卡標題會空白`);
+    for (const [wrong, right] of Object.entries(wrongKeys)) {
+      if (wrong in r && !(right in r))
+        warnings.push(
+          `${label} 用了欄位名 ${wrong}，UI 只讀 ${right}，請改名為 ${right} 才會顯示`,
+        );
+    }
+    const status = r["status"];
+    const count = r["count"];
+    const avg = r["avgUnitPriceWan"];
+    const note = typeof r["note"] === "string" ? r["note"] : "";
+    const noteHasCount = /\d[\d,]*\s*筆/.test(note);
+    if (status !== "verified" && status !== "pending") {
+      warnings.push(
+        `${label} 缺 status 或值不是 verified／pending（目前 ${status == null ? "未填" : JSON.stringify(status)}）：UI 只認 status="verified" 才顯示筆數與均價，查證完成必須填 "verified"，未查證填 "pending"`,
+      );
+    }
+    if (status === "pending" && (typeof count === "number" || typeof avg === "number" || noteHasCount)) {
+      warnings.push(
+        `${label} status="pending" 但已帶筆數／均價${noteHasCount ? "（note 裡也寫了筆數）" : ""}，畫面仍顯示「待查證，尚無筆數與均價」；查證完成請改 status="verified" 並補齊 count、avgUnitPriceWan、queriedAt`,
+      );
+    }
+    if (status === "verified") {
+      const missing: string[] = [];
+      if (typeof count !== "number" || !Number.isFinite(count) || count < 0)
+        missing.push("count（筆數，數字）");
+      if (
+        typeof count === "number" &&
+        count > 0 &&
+        (typeof avg !== "number" || !Number.isFinite(avg) || avg <= 0)
+      )
+        missing.push("avgUnitPriceWan（均價，萬/坪，數字）");
+      const queriedAt = r["queriedAt"];
+      if (
+        typeof queriedAt !== "string" ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(queriedAt.trim())
+      )
+        missing.push("queriedAt（查詢日期，YYYY-MM-DD）");
+      if (missing.length > 0)
+        warnings.push(
+          `${label} status="verified" 但缺 ${missing.join("、")}，資料來源卡該欄不會顯示，請補齊後再匯入`,
+        );
+      const hasMin = typeof r["minUnitPriceWan"] === "number";
+      const hasMax = typeof r["maxUnitPriceWan"] === "number";
+      if (hasMin !== hasMax)
+        warnings.push(
+          `${label} minUnitPriceWan／maxUnitPriceWan 只填了一個，單價範圍須兩欄都填才顯示`,
+        );
+    }
+  });
+  return warnings;
+}
+
 /* importData 匯入邏輯：取消守門、別名／查核保護、銷售表
    對帳、車位正規化、首次匯入自動勾選與失效查詢都只維護
    一處。 */
@@ -1265,6 +1362,22 @@ async function runImportData(
       );
     } else {
       data["verification"] = existingVerification;
+    }
+  }
+  // 來源摘要缺欄檢查：這次匯入帶 sourceSummaries、或帶新
+  // 明細／銷售表時檢查最終存入的摘要，缺 status／count／
+  // avgUnitPriceWan／queriedAt 逐列回 warnings（不擋匯入）。
+  if (
+    "sourceSummaries" in args.data ||
+    (args.transactions && args.transactions.length > 0) ||
+    args.matrix
+  ) {
+    if (data["sourceSummaries"] == null) {
+      warnings.push(
+        "未帶 sourceSummaries：社區頁「資料來源」卡只會顯示待查證。請逐來源補 [{source, status:\"verified\", count, avgUnitPriceWan, minUnitPriceWan, maxUnitPriceWan, queriedAt, url, note}]（範例見 docs/IMPORT.md）",
+      );
+    } else {
+      warnings.push(...sourceSummaryWarnings(data));
     }
   }
   const bs = data["buildingStructure"];
@@ -1549,6 +1662,14 @@ async function runImportData(
     data["status"] === "imported"
   ) {
     await addSlugToCompareSelections(ctx, args.slug);
+    // 生活機能是 client 靜態試算資料（life-circle-data.ts），
+    // importData 不會自動長出來；首次匯入回報列待辦，查證端
+    // 同趟試算寫入並重建，否則社區頁顯示待試算（步驟見
+    // docs/IMPORT.md 生活機能與捷運步行節）。捷運步行已由
+    // 上方 mrtWalk 自動計算、結果另列 warnings。
+    warnings.push(
+      "待辦：生活機能分析尚未試算（importData 不自動產生）。請同趟以門牌座標試算 13 項寫入 client/src/life-circle-data.ts 的 LIVING_AMENITY_BY_SLUG[slug]（機車標準寫 LIVING_AMENITY_MOTO_BY_SLUG、試算日期寫 LIVING_AMENITY_DATE）並重建；未試算前社區頁顯示待試算。步驟見 docs/IMPORT.md",
+    );
   }
   /* 匯入完成失效首頁＋該社區＋比較查詢：新社區、生活圈／
      建商／年份等新選項在同一 session 局部更新出現，不需
@@ -1651,7 +1772,7 @@ async function loadProjectBundle(
 
 /* 檢查更新：只讀取 GitHub 上公開的 version.json，不傳送任何
    使用者資料。抓取或解析失敗回傳 ok:false，不丟例外。 */
-const APP_CURRENT_VERSION = "1.0.4";
+const APP_CURRENT_VERSION = "1.0.5";
 const APP_REPO_URL = "https://github.com/t5957810/real-estate-green-app";
 const APP_VERSION_JSON_URL =
   "https://raw.githubusercontent.com/t5957810/real-estate-green-app/master/version.json";
@@ -1691,6 +1812,11 @@ export const Actions = {
           // 無符合明細時 null。首頁卡片單價範圍用這組，不用彙總值。
           unitPriceRangeMinWan: z.number().nullable(),
           unitPriceRangeMaxWan: z.number().nullable(),
+          // 均價推算（v1.0.5）：社區卡均價優先用匯入彙總
+          // aggregate，缺值時用這組依明細現算的均價（排除
+          // 特殊交易與疑重複，與單價範圍同口徑），舊資料
+          // 沒填 aggregate 也顯示得出均價。
+          unitPriceAvgWan: z.number().nullable(),
           status: z.string(),
           updateRequested: z.boolean(),
           updateRequestedAt: z.string().nullable(),
@@ -1746,6 +1872,9 @@ export const Actions = {
               : null,
             unitPriceRangeMaxWan: rangePrices.length
               ? Math.max(...rangePrices)
+              : null,
+            unitPriceAvgWan: rangePrices.length
+              ? rangePrices.reduce((a, b) => a + b, 0) / rangePrices.length
               : null,
             ...updateState(data, importedCount),
             updatedAt: r.updatedAt.toISOString(),
@@ -2280,7 +2409,7 @@ export const Actions = {
 
   importData: defineAction({
     description:
-      "匯入或更新建案資料（通用多來源架構，出廠預設只用內政部實價登錄；其他來源由使用者自行加入後照同一介面匯入，來源名稱一律自由文字、程式不寫死特定來源）。來源角色分工與對帳口徑（加入其他來源時參考，代稱 OOO／XX 為兩個常見來源的代稱）：XX 銷售表較準、XX 銷售表整欄未賣的欄位不顯示時要用 OOO 或內政部補欄（不得因 XX 未顯示就判定該欄不存在，補欄來源在 discrepancies/sourceSummaries 註明，整欄未賣欄房型已知時寫 data.columnLayouts 以該房型已賣平均估、無此戶格所在欄位寫 matrixNote.phantomColumns 自該欄房型扣減，房型不明才列房型未定依已知欄位房型分布推估）；OOO 成交明細較準（OOO 銷售表格子有時有問題、與明細衝突以 OOO 成交明細為準）；各來源筆數不同時筆數多者為主（同口徑比較、重複列查證不補）；來源數值衝突並列不合併，在 discrepancies/sourceSummaries 註明差異與採用的口徑；車位拆分以 OOO／XX 有提及者為主並標來源（見逐筆車位規則）。只用內政部時的口徑：銷售表只列已登錄格（內政部逐筆有的戶別才建格，未登錄骨架不推論、不硬估總戶，總戶未知就留空顯示待查證）；基本資訊內政部得不到的一律留空顯示待查證、不猜。完整骨架（未登錄格、無此戶格、總戶拆分）有查證來源時照下方規格匯入，剩餘可賣推估等邏輯照常運作。基本資料（data 含 addressNote 地址說明（路段/門牌未定等，畫面收進地址列 ⓘ，address 只放地址本身）、publicRatio 公設比（如 33.80%，獨立欄位不要寫進 structure 構造）、propertyType 類型（預售屋/成屋/中古屋，決定完工列標籤）與 completion（預售屋填預計完工時間如 2029年Q4、畫面標「預計完工」；成屋/中古屋填屋齡如 約2年、畫面標「屋齡」，值不要重複寫屋齡字樣；未知類型畫面標「完工/屋齡」不猜）、schoolDistrict 學區 {elementary 國小, juniorHigh 國中, source 來源註記}，查不到留空顯示待查證；lifeCircle 生活圈為自由填寫，來源寫 data.lifeCircleSource，查不到留空待查證不猜；匯入未帶 lifeCircle 或帶空字串時保留既有值不清除；aliases 查詢別名為通用鍵值 {moi 內政部別名, OOO/XX 等自訂來源鍵別名, other 其他別名陣列}：查證時每個來源優先用該來源別名查詢、其次 other、最後社區名稱，實際查詢名必須記錄在 sourceSummaries note／discrepancies；匯入未帶 aliases 或帶空值時保留既有別名不清除，帶有效 aliases 時正規化（去重、與社區名稱相同者移除）後更新，查證發現新別名可在此補上；sourceSummaries 為通用來源摘要陣列 [{source 來源名稱, count 筆數, url 連結, queriedAt 查詢日期, status 狀態, note 說明}]，畫面通用呈現每一列，出廠預設只帶內政部一列，加入其他來源就多加一列、差異分開列不合併；sources 為通用來源連結陣列 [{label, url, note}]）。buildingStructure 建築結構 multi/single/unknown 與 buildingCount 棟數，查證時依建案資料棟數與銷售表結構判定——每棟重複戶型編號如 A棟A1/B棟B1 為 multi、單一矩陣字母欄如 A–I 戶別為 single，不確定標 unknown 待確認、不亂標棟別；single 時明細與矩陣 building 與 unit 都填戶別字母、matrixUnits 每欄 [字母]，multi 時 building 填棟別、unit 填戶型編號；多棟但各欄棟別歸屬未取得時 buildingStructure 仍填 multi 並填 buildingCount，building 與 unit 都填門牌欄名，畫面整張銷售表以門牌欄呈現、左右捲動看全部欄，不逐欄切棟，嚴禁把每一門牌欄當一棟；棟別歸屬查證到後改 building=棟別、unit=戶型編號即恢復棟別切換。銷售表（matrix 以棟別為鍵、樓層字串為鍵、●已登錄/○未登錄/-無此戶字串為值；matrixUnits 每棟欄位清單必填，欄數須與字串長度一致；格子狀態另有 sold_unregistered/unknown 由資料帶入時保留）；對帳：data.totalUnits 總戶數須拆 data.unitBreakdown {residential 住家, storefront 店面, office 一般事務所（有才寫）}，銷售表通常只含住家樓層、店面在表外，未登錄＝住家總戶－已登錄住家，矩陣格數大於住家總戶時多出的格是無此戶不得算未登錄——位置已知用「-」標格、位置未知在 data.matrixNote 寫 {cells, registered, unregistered 對帳後未登錄戶數, totalUnits, invisibleUnits 表內未可見住家戶數, nonexistentCells 無此戶格數, outsideUnits 表外戶數} 並在 discrepancies 註明位置待查證、不猜位置；不可見戶原則待查證不硬估，僅查證已確認不可見戶數且明確要求依已知欄位房型分布推估時才加 matrixNote.invisibleEstimate=\"distribution\" 與 invisibleEstimateNote 標明推估來源，畫面另列銷售表不可見推估細項；一樓店面若以S1/S2等店面欄併入銷售表，single時 building 與 unit 都填S1/S2、floor=1、category=storefront，畫面剔除特殊交易開啟時隱藏店面欄、取消剔除後加回；multi時店面欄位不是棟別——店面所在棟別已知就併入該棟欄位、未知就 building 填「店面」、unit 填S01/S1等店面代碼（matrix 以「店面」為鍵、matrixUnits 店面欄清單），嚴禁 building=unit=Sxx 把每間店面變成棟別切換（伺服器收到偽棟別編碼會自動合併改「店面」並在 warnings 回報）；一樓有店面時一樓戶數只算店面間數，1F住家欄位格（住家欄位延伸到1F的格）視為無此戶、不算戶數不算未登錄不進剩餘/總銷房型推估，銷售表1F列只顯示店面格、其餘欄無此戶，畫面依 unitBreakdown.storefront 自動扣除，匯入時勿把1F住家欄位格算進未登錄，店面格須以專屬店面欄或 category=storefront 標示；一樓住家與店面並存例外：依戶數對帳判定，住家格數（含1F住家格）不超過住家總戶時1F住家格是真實戶數、照同欄房型估不扣除，店面以專屬欄另列，取消剔除特殊交易後顯示；匯入前三式對齊：已登錄＋未登錄＋無此戶＝總格數、住家＋店面＋一般事務所＝總戶數、已賣唯一戶＋剩餘可賣＝總戶數，對不起來先查不要硬匯入。逐筆成交明細（依棟別/戶別/樓層/日期/總價去重更新；source 為自由文字來源名稱，如「內政部實價登錄」，預售期與成屋期須區分標示；坪數與車位：areaPing 總坪數、housePing 房屋坪、parkingPing 車位坪、parkingPriceWan 車位價、parkingType 車位型態；車位拆分以 OOO／XX 有提及者為主並標來源：查證時逐筆核對各來源車位欄位，主值填 parkingPing/parkingPriceWan/parkingType 並以 parkingSource 標主來源名稱（自由文字），單價扣車位口徑依此主值；另一來源值不同時填 parkingAlt {source, parkingPing, parkingPriceWan, parkingType} 並列保存、畫面並列呈現（明細外層不顯示來源、dialog 才顯示），不合併不選邊；房屋坪可由總坪減車位坪推得、車位坪可由總坪減房屋坪推得，伺服器會互推補齊並警告；各來源都沒有車位值才留空顯示未公開、不要自行編造，並在 discrepancies 標車位價待查證筆數）。預售總銷口徑：data.presaleSales {status: imported=預售逐筆已匯入/not_imported=預售逐筆未匯入（如成屋案只知預售筆數）/none=查證確認無預售期資料（畫面改以每戶最早一筆成屋首登總價加總估計並標明非預售總銷、含店面特殊、計入戶數對總戶數）/unknown=待查證, knownCount 已知預售筆數, totalWan/units 已查證真預售總銷彙總（有值絕不改用首登估計）, note}，成屋案若匯入預售逐筆、該筆 source 須標「預售期」與成屋期明細區分，解約戶在該筆 note 標「解約」（「解約後再次出售之交易」為重售有效筆照常匯入），銷售表下方預售總銷金額會加總每一戶預售總價、含特殊交易（透天/店面一樓/特殊關係）金額且不受刪除特殊交易開關影響、排除解約戶、同戶只計最近一筆未解約預售交易不重複計成屋期。剩餘可賣估算：data.totalUnits 總戶數與 data.layoutTotals 總格局分布戶數（如 {\"2房\":80,\"3房\":240,\"店面\":2}，合計須等於 totalUnits，查證取得各房型總戶數時填入；未知就留空、畫面標待查證不硬估）；畫面優先以銷售表同欄（同棟同戶型／同戶別欄，各樓層房型相同）已登錄戶房型推定未登錄格房型（一致或多數才推）、同欄同房型已賣平均總價估價，整欄無已登錄或欄內無多數房型者列房型未定並依已知欄位房型分布推估，無此戶格位置未知先自房型未定戶數扣減並註明誤差；layoutTotals 用於判定銷售表不可見戶房型或無銷售表時減已賣估算，不可見差額無 layoutTotals 且未明寫 matrixNote.invisibleEstimate=\"distribution\" 時標待查證不硬估、預估全部賣完顯示待查證；一樓店面分開估：有店面時 data.unitBreakdown.storefront（或 layoutTotals「店面」）必填店面總間數、店面逐筆 category 填 storefront，畫面先估完二樓以上住家房型再另列剩餘店面間數（總間數－已賣店面），每間以已賣店面平均總價預估、不考慮大小坪數，店面不混入一般房型平均、已賣店面不拉高住家平均，無已賣店面可參考時店面預估標待查證；一般事務所／辦公室逐筆 category 填 office（主要用途一般事務所一律 office，不得借用 storefront；畫面標「事務所」、斜紋保留格位、剔除開關含事務所、不計入住家統計/均價/轉手，總戶數寫 unitBreakdown.office），伺服器防呆：category=storefront 但樓層>1且非店面欄（S欄/店面欄），或備註/來源含一般事務所/辦公室者，自動改 office 並在 warnings 回報，真正店面（1樓或店面欄，含一至二樓店舖）維持 storefront；社區沒有店面時 unitBreakdown.storefront 填 0，一樓住家照同欄房型規則估、不另列店面；基本資料總戶數列住家/店面分開寫（如75戶，2戶店面，總計77戶），有一般事務所另寫 unitBreakdown.office，拆分來源寫入 data.totalUnitsNote 註明，各來源總戶數不一致時 totalUnitsNote 並列各來源總戶數、不選定單一說法，畫面總計顯示區間；店面戶數查不到時 unitBreakdown 不填店面，畫面標店面戶數待查證、不猜。同戶轉手可比性：漲跌與獲利只看同戶總價，房屋坪／總坪／車位坪記錄不同、缺值或拆分口徑不同都不得擋下不計；有車位但車位坪未公開時 housePing 留空，嚴禁把總坪填成房屋坪，匯入前檢查 housePing==areaPing 且有車位者一律視為錯誤（伺服器也會自動修正：車位坪已知以總坪減車位坪推、未公開清為空，修正筆數與戶別在 warnings 回報、不靜默改）；無車位編碼統一為空值：無車位時 parkingType/parkingPing/parkingPriceWan 全填 null、housePing 填總坪（房屋坪=總坪表示無車位），不要填 parkingType=「無」或車位坪/價 0；車位未公開則 housePing 與車位三欄都留空（畫面分「無車位」與「車位未公開」）；有車位但類型未公開 parkingType 留空、坪/價照填。伺服器收到舊編碼（無/0）會自動改空值並在 warnings 回報。特殊交易（親友/員工/共有人特殊關係、債權債務/債務抵償）category 填 special，伺服器依備註關鍵字也會自動修正並警告；更名登記為原購屋更名、不標特殊。新社區第一次匯入完成（status 轉 imported）會自動加入房價比較、獲利率比較與捷運地圖社區選擇勾選偏好（偏好已存在時；不存在維持首次進入帶入），使用者手動取消後更新匯入不重新加回。捷運步行自動補資料：data.address 填正確門牌即可，匯入時伺服器自動以 ArcGIS 門牌定位＋Valhalla 行人路網算到各捷運站出口的步行分鐘存 data.mrtWalk 並上捷運地圖（步速80公尺/分、直線2.6公里內才算、步行30分鐘內上圖；不在車站行政區但步行可達的社區照樣顯示），結果或待補原因回 warnings；定位信心不足不猜座標、warnings 明示待補，查證正確門牌後更新匯入即自動補上，不必人工改地圖資料檔。資料查核（通用查核清單）：逐案查核後寫 data.verification {status:\"complete\"|\"partial\", checkedAt:\"YYYY-MM-DD\", items:{transactions 成交筆數對帳, buildingStructure 棟別門牌欄結構, salesMatrix 銷售表對帳, basicInfo 基本資訊, schoolDistrict 學區里鄰, ageBasis 屋齡依據, specialTransactions 特殊交易標記} 七項布林, sources 通用鍵值 {moi:\"verified\"|\"limited\"|\"pending\", OOO:\"verified\", XX:\"limited\"}（moi 為內政部、其餘為自訂來源鍵；limited=該來源未完整讀取，如只讀到彙總，資料以其他來源補齊並交叉查證；畫面通用顯示來源鍵與狀態，查核摘要 note 用白話寫）, note:\"查核摘要與待查證項\"}；status=complete 僅當 items 七項全 true（未全 true 伺服器強制改 partial 並警告），畫面社區卡與社區頁顯示「資料查核完成」標籤，未全完成「查核待補」、無 verification「尚未查核」，下次社區有問題只查待補項目、不重查已完成。匯入未帶 verification 保留既有查核不清除；未同時帶新 verification 但帶新 transactions/matrix 或基本資訊欄位變動時，伺服器自動降 partial、受影響項目改回未完成並在 note 註明需複查（只改差異說明等文字小修不降級）。回報驗證後的筆數與 warnings。",
+      "匯入或更新建案資料（通用多來源架構，出廠預設只用內政部實價登錄；其他來源由使用者自行加入後照同一介面匯入，來源名稱一律自由文字、程式不寫死特定來源）。來源角色分工與對帳口徑（加入其他來源時參考，代稱 OOO／XX 為兩個常見來源的代稱）：XX 銷售表較準、XX 銷售表整欄未賣的欄位不顯示時要用 OOO 或內政部補欄（不得因 XX 未顯示就判定該欄不存在，補欄來源在 discrepancies/sourceSummaries 註明，整欄未賣欄房型已知時寫 data.columnLayouts 以該房型已賣平均估、無此戶格所在欄位寫 matrixNote.phantomColumns 自該欄房型扣減，房型不明才列房型未定依已知欄位房型分布推估）；OOO 成交明細較準（OOO 銷售表格子有時有問題、與明細衝突以 OOO 成交明細為準）；各來源筆數不同時筆數多者為主（同口徑比較、重複列查證不補）；來源數值衝突並列不合併，在 discrepancies/sourceSummaries 註明差異與採用的口徑；車位拆分以 OOO／XX 有提及者為主並標來源（見逐筆車位規則）。只用內政部時的口徑：銷售表只列已登錄格（內政部逐筆有的戶別才建格，未登錄骨架不推論、不硬估總戶，總戶未知就留空顯示待查證）；基本資訊內政部得不到的一律留空顯示待查證、不猜。完整骨架（未登錄格、無此戶格、總戶拆分）有查證來源時照下方規格匯入，剩餘可賣推估等邏輯照常運作。基本資料（data 含 addressNote 地址說明（路段/門牌未定等，畫面收進地址列 ⓘ，address 只放地址本身）、publicRatio 公設比（如 33.80%，獨立欄位不要寫進 structure 構造）、propertyType 類型（預售屋/成屋/中古屋，決定完工列標籤）與 completion（預售屋填預計完工時間如 2029年Q4、畫面標「預計完工」；成屋/中古屋填屋齡如 約2年、畫面標「屋齡」，值不要重複寫屋齡字樣；未知類型畫面標「完工/屋齡」不猜）、schoolDistrict 學區 {elementary 國小, juniorHigh 國中, source 來源註記}，查不到留空顯示待查證；lifeCircle 生活圈為自由填寫，來源寫 data.lifeCircleSource，查不到留空待查證不猜；匯入未帶 lifeCircle 或帶空字串時保留既有值不清除；aliases 查詢別名為通用鍵值 {moi 內政部別名, OOO/XX 等自訂來源鍵別名, other 其他別名陣列}：查證時每個來源優先用該來源別名查詢、其次 other、最後社區名稱，實際查詢名必須記錄在 sourceSummaries note／discrepancies；匯入未帶 aliases 或帶空值時保留既有別名不清除，帶有效 aliases 時正規化（去重、與社區名稱相同者移除）後更新，查證發現新別名可在此補上；sourceSummaries 為通用來源摘要陣列，每列必填 {source 來源名稱, status 狀態（查證完成必填 \"verified\"、未查證 \"pending\"；UI 只在 verified 時顯示筆數與均價，缺 status 或 pending 時 note 寫了筆數也只顯示待查證）, count 筆數（verified 必填數字）, avgUnitPriceWan 均價萬/坪（verified 且 count>0 必填，欄位名就是 avgUnitPriceWan，不要寫 avg／unitPriceAvgWan）, minUnitPriceWan／maxUnitPriceWan 單價範圍（選填，填須兩欄都填）, queriedAt 查詢日期 YYYY-MM-DD（verified 必填）, url 連結（選填）, note 說明（查詢名、期間、差額原因；筆數與均價不要只寫在 note）}，畫面通用呈現每一列，出廠預設只帶內政部一列，加入其他來源就多加一列、差異分開列不合併，缺欄伺服器在 warnings 逐列明列（不擋匯入）；生活機能分析不是 importData 欄位，首次匯入 warnings 會列待辦，須同趟試算寫入 client/src/life-circle-data.ts 並重建（見 docs/IMPORT.md），捷運步行則由 data.address 自動計算；sources 為通用來源連結陣列 [{label, url, note}]）。buildingStructure 建築結構 multi/single/unknown 與 buildingCount 棟數，查證時依建案資料棟數與銷售表結構判定——每棟重複戶型編號如 A棟A1/B棟B1 為 multi、單一矩陣字母欄如 A–I 戶別為 single，不確定標 unknown 待確認、不亂標棟別；single 時明細與矩陣 building 與 unit 都填戶別字母、matrixUnits 每欄 [字母]，multi 時 building 填棟別、unit 填戶型編號；多棟但各欄棟別歸屬未取得時 buildingStructure 仍填 multi 並填 buildingCount，building 與 unit 都填門牌欄名，畫面整張銷售表以門牌欄呈現、左右捲動看全部欄，不逐欄切棟，嚴禁把每一門牌欄當一棟；棟別歸屬查證到後改 building=棟別、unit=戶型編號即恢復棟別切換。銷售表（matrix 以棟別為鍵、樓層字串為鍵、●已登錄/○未登錄/-無此戶字串為值；matrixUnits 每棟欄位清單必填，欄數須與字串長度一致；格子狀態另有 sold_unregistered/unknown 由資料帶入時保留）；對帳：data.totalUnits 總戶數須拆 data.unitBreakdown {residential 住家, storefront 店面, office 一般事務所（有才寫）}，銷售表通常只含住家樓層、店面在表外，未登錄＝住家總戶－已登錄住家，矩陣格數大於住家總戶時多出的格是無此戶不得算未登錄——位置已知用「-」標格、位置未知在 data.matrixNote 寫 {cells, registered, unregistered 對帳後未登錄戶數, totalUnits, invisibleUnits 表內未可見住家戶數, nonexistentCells 無此戶格數, outsideUnits 表外戶數} 並在 discrepancies 註明位置待查證、不猜位置；不可見戶原則待查證不硬估，僅查證已確認不可見戶數且明確要求依已知欄位房型分布推估時才加 matrixNote.invisibleEstimate=\"distribution\" 與 invisibleEstimateNote 標明推估來源，畫面另列銷售表不可見推估細項；一樓店面若以S1/S2等店面欄併入銷售表，single時 building 與 unit 都填S1/S2、floor=1、category=storefront，畫面剔除特殊交易開啟時隱藏店面欄、取消剔除後加回；multi時店面欄位不是棟別——店面所在棟別已知就併入該棟欄位、未知就 building 填「店面」、unit 填S01/S1等店面代碼（matrix 以「店面」為鍵、matrixUnits 店面欄清單），嚴禁 building=unit=Sxx 把每間店面變成棟別切換（伺服器收到偽棟別編碼會自動合併改「店面」並在 warnings 回報）；一樓有店面時一樓戶數只算店面間數，1F住家欄位格（住家欄位延伸到1F的格）視為無此戶、不算戶數不算未登錄不進剩餘/總銷房型推估，銷售表1F列只顯示店面格、其餘欄無此戶，畫面依 unitBreakdown.storefront 自動扣除，匯入時勿把1F住家欄位格算進未登錄，店面格須以專屬店面欄或 category=storefront 標示；一樓住家與店面並存例外：依戶數對帳判定，住家格數（含1F住家格）不超過住家總戶時1F住家格是真實戶數、照同欄房型估不扣除，店面以專屬欄另列，取消剔除特殊交易後顯示；匯入前三式對齊：已登錄＋未登錄＋無此戶＝總格數、住家＋店面＋一般事務所＝總戶數、已賣唯一戶＋剩餘可賣＝總戶數，對不起來先查不要硬匯入。逐筆成交明細（依棟別/戶別/樓層/日期/總價去重更新；source 為自由文字來源名稱，如「內政部實價登錄」，預售期與成屋期須區分標示；坪數與車位：areaPing 總坪數、housePing 房屋坪、parkingPing 車位坪、parkingPriceWan 車位價、parkingType 車位型態；車位拆分以 OOO／XX 有提及者為主並標來源：查證時逐筆核對各來源車位欄位，主值填 parkingPing/parkingPriceWan/parkingType 並以 parkingSource 標主來源名稱（自由文字），單價扣車位口徑依此主值；另一來源值不同時填 parkingAlt {source, parkingPing, parkingPriceWan, parkingType} 並列保存、畫面並列呈現（明細外層不顯示來源、dialog 才顯示），不合併不選邊；房屋坪可由總坪減車位坪推得、車位坪可由總坪減房屋坪推得，伺服器會互推補齊並警告；各來源都沒有車位值才留空顯示未公開、不要自行編造，並在 discrepancies 標車位價待查證筆數）。預售總銷口徑：data.presaleSales {status: imported=預售逐筆已匯入/not_imported=預售逐筆未匯入（如成屋案只知預售筆數）/none=查證確認無預售期資料（畫面改以每戶最早一筆成屋首登總價加總估計並標明非預售總銷、含店面特殊、計入戶數對總戶數）/unknown=待查證, knownCount 已知預售筆數, totalWan/units 已查證真預售總銷彙總（有值絕不改用首登估計）, note}，成屋案若匯入預售逐筆、該筆 source 須標「預售期」與成屋期明細區分，解約戶在該筆 note 標「解約」（「解約後再次出售之交易」為重售有效筆照常匯入），銷售表下方預售總銷金額會加總每一戶預售總價、含特殊交易（透天/店面一樓/特殊關係）金額且不受刪除特殊交易開關影響、排除解約戶、同戶只計最近一筆未解約預售交易不重複計成屋期。剩餘可賣估算：data.totalUnits 總戶數與 data.layoutTotals 總格局分布戶數（如 {\"2房\":80,\"3房\":240,\"店面\":2}，合計須等於 totalUnits，查證取得各房型總戶數時填入；未知就留空、畫面標待查證不硬估）；畫面優先以銷售表同欄（同棟同戶型／同戶別欄，各樓層房型相同）已登錄戶房型推定未登錄格房型（一致或多數才推）、同欄同房型已賣平均總價估價，整欄無已登錄或欄內無多數房型者列房型未定並依已知欄位房型分布推估，無此戶格位置未知先自房型未定戶數扣減並註明誤差；layoutTotals 用於判定銷售表不可見戶房型或無銷售表時減已賣估算，不可見差額無 layoutTotals 且未明寫 matrixNote.invisibleEstimate=\"distribution\" 時標待查證不硬估、預估全部賣完顯示待查證；一樓店面分開估：有店面時 data.unitBreakdown.storefront（或 layoutTotals「店面」）必填店面總間數、店面逐筆 category 填 storefront，畫面先估完二樓以上住家房型再另列剩餘店面間數（總間數－已賣店面），每間以已賣店面平均總價預估、不考慮大小坪數，店面不混入一般房型平均、已賣店面不拉高住家平均，無已賣店面可參考時店面預估標待查證；一般事務所／辦公室逐筆 category 填 office（主要用途一般事務所一律 office，不得借用 storefront；畫面標「事務所」、斜紋保留格位、剔除開關含事務所、不計入住家統計/均價/轉手，總戶數寫 unitBreakdown.office），伺服器防呆：category=storefront 但樓層>1且非店面欄（S欄/店面欄），或備註/來源含一般事務所/辦公室者，自動改 office 並在 warnings 回報，真正店面（1樓或店面欄，含一至二樓店舖）維持 storefront；社區沒有店面時 unitBreakdown.storefront 填 0，一樓住家照同欄房型規則估、不另列店面；基本資料總戶數列住家/店面分開寫（如75戶，2戶店面，總計77戶），有一般事務所另寫 unitBreakdown.office，拆分來源寫入 data.totalUnitsNote 註明，各來源總戶數不一致時 totalUnitsNote 並列各來源總戶數、不選定單一說法，畫面總計顯示區間；店面戶數查不到時 unitBreakdown 不填店面，畫面標店面戶數待查證、不猜。同戶轉手可比性：漲跌與獲利只看同戶總價，房屋坪／總坪／車位坪記錄不同、缺值或拆分口徑不同都不得擋下不計；有車位但車位坪未公開時 housePing 留空，嚴禁把總坪填成房屋坪，匯入前檢查 housePing==areaPing 且有車位者一律視為錯誤（伺服器也會自動修正：車位坪已知以總坪減車位坪推、未公開清為空，修正筆數與戶別在 warnings 回報、不靜默改）；無車位編碼統一為空值：無車位時 parkingType/parkingPing/parkingPriceWan 全填 null、housePing 填總坪（房屋坪=總坪表示無車位），不要填 parkingType=「無」或車位坪/價 0；車位未公開則 housePing 與車位三欄都留空（畫面分「無車位」與「車位未公開」）；有車位但類型未公開 parkingType 留空、坪/價照填。伺服器收到舊編碼（無/0）會自動改空值並在 warnings 回報。特殊交易（親友/員工/共有人特殊關係、債權債務/債務抵償）category 填 special，伺服器依備註關鍵字也會自動修正並警告；更名登記為原購屋更名、不標特殊。新社區第一次匯入完成（status 轉 imported）會自動加入房價比較、獲利率比較與捷運地圖社區選擇勾選偏好（偏好已存在時；不存在維持首次進入帶入），使用者手動取消後更新匯入不重新加回。捷運步行自動補資料：data.address 填正確門牌即可，匯入時伺服器自動以 ArcGIS 門牌定位＋Valhalla 行人路網算到各捷運站出口的步行分鐘存 data.mrtWalk 並上捷運地圖（步速80公尺/分、直線2.6公里內才算、步行30分鐘內上圖；不在車站行政區但步行可達的社區照樣顯示），結果或待補原因回 warnings；定位信心不足不猜座標、warnings 明示待補，查證正確門牌後更新匯入即自動補上，不必人工改地圖資料檔。資料查核（通用查核清單）：逐案查核後寫 data.verification {status:\"complete\"|\"partial\", checkedAt:\"YYYY-MM-DD\", items:{transactions 成交筆數對帳, buildingStructure 棟別門牌欄結構, salesMatrix 銷售表對帳, basicInfo 基本資訊, schoolDistrict 學區里鄰, ageBasis 屋齡依據, specialTransactions 特殊交易標記} 七項布林, sources 通用鍵值 {moi:\"verified\"|\"limited\"|\"pending\", OOO:\"verified\", XX:\"limited\"}（moi 為內政部、其餘為自訂來源鍵；limited=該來源未完整讀取，如只讀到彙總，資料以其他來源補齊並交叉查證；畫面通用顯示來源鍵與狀態，查核摘要 note 用白話寫）, note:\"查核摘要與待查證項\"}；status=complete 僅當 items 七項全 true（未全 true 伺服器強制改 partial 並警告），畫面社區卡與社區頁顯示「資料查核完成」標籤，未全完成「查核待補」、無 verification「尚未查核」，下次社區有問題只查待補項目、不重查已完成。匯入未帶 verification 保留既有查核不清除；未同時帶新 verification 但帶新 transactions/matrix 或基本資訊欄位變動時，伺服器自動降 partial、受影響項目改回未完成並在 note 註明需複查（只改差異說明等文字小修不降級）。回報驗證後的筆數與 warnings。",
     request: z.object({
       slug: z.string().trim().min(1),
       name: z.string().trim().min(1),

@@ -58,13 +58,75 @@
 | `lifeCircle`／`lifeCircleSource` | 生活圈名稱與來源說明；查不到留空待查證，不猜 |
 | `schoolDistrict` | `{elementary, juniorHigh, source}`，以教育局官方里鄰劃分為準；查不到標待查證 |
 | `presaleSales` | `{status, knownCount, totalWan, units, note}`：imported 預售逐筆已匯入／not_imported 未匯入／none 查證確認無預售期資料／unknown 待查證 |
-| `sourceSummaries` | 資料來源摘要通用陣列（source／count／url／note），各來源分開列不合併；出廠預設只列內政部一筆 |
+| `sourceSummaries` | 資料來源摘要通用陣列，每列 `{source, status, count, avgUnitPriceWan, minUnitPriceWan, maxUnitPriceWan, queriedAt, url, note}`，各來源分開列不合併；欄位與 UI 對照見下節，缺欄 warnings 逐列明列 |
 | `discrepancies` | 差異與待查證項清單，逐項寫明 |
 | `verification` | 資料查核 `{status, checkedAt, items, sources, note}`，見下節 |
 | `queriedAt` | 本次查詢日期（YYYY-MM-DD） |
 | `matrixSkeleton` | 銷售表只列已登錄時填 `"registered_only"`，缺格顯示「—」不代表無此戶 |
 
 其他基本資訊欄位（公設比、管理費、基地面積、構造、格局坪數、車位總數、建築師、代銷、營造等）同理：查證確認才寫，查不到畫面標待查證；自行加入 OOO／XX 時註明來源、衝突並列，見 EXTENDING.md。
+
+## sourceSummaries（資料來源卡，欄位寫死）
+
+社區頁「資料來源」三張卡與「來源與差異」清單只讀這一組欄位。**UI 只在 `status: "verified"` 時顯示筆數與均價**；`status` 缺漏、寫錯值或 `"pending"` 時，整列顯示「待查證，尚無筆數與均價」，`note` 裡寫了筆數也不會被讀出來。查證完成不得留 `pending`。
+
+每列欄位與顯示位置對照：
+
+| 欄位 | 必填 | 型別 | 顯示位置 |
+|---|---|---|---|
+| `source` | 是 | 字串（實際來源名稱） | 卡片標題、「來源與差異」列首 |
+| `status` | 是 | `"verified"` 已查證／`"pending"` 待查證（只有這兩個值；`limited` 是 verification 用的，不要寫在這裡） | 卡片右上「已查證／待查證」標籤；verified 才顯示下面數字列 |
+| `count` | verified 必填 | 數字（該來源筆數，同口徑：預售／成屋分開記時在 note 寫明口徑） | 數字列「N 筆」；「來源與差異」同列 |
+| `avgUnitPriceWan` | verified 且 count > 0 必填 | 數字（均價，萬／坪） | 數字列「均價 X 萬/坪」。欄位名就是 `avgUnitPriceWan`，不要寫 `avg`／`avgPrice`／`unitPriceAvgWan`，寫錯 warnings 會指出 |
+| `minUnitPriceWan`／`maxUnitPriceWan` | 選填 | 數字（單價最低／最高，萬／坪） | 數字列「單價 X–Y 萬/坪」；填須兩欄都填，只填一欄不顯示 |
+| `queriedAt` | verified 必填 | `"YYYY-MM-DD"` | 數字列「查詢日期 …」；「來源與差異」同列 |
+| `url` | 選填 | 字串（查詢連結，沒有留空字串） | 卡片標題連結 |
+| `note` | 選填 | 字串 | 卡片下方小字：查詢名、查詢期間、與其他來源差額原因。筆數與均價不要只寫在這裡 |
+
+完整範例（三來源都查證完成，虛構數字，勿直接匯入）：
+
+```json
+"sourceSummaries": [
+  {
+    "source": "內政部實價登錄",
+    "status": "verified",
+    "count": 48,
+    "avgUnitPriceWan": 52.3,
+    "minUnitPriceWan": 44.1,
+    "maxUnitPriceWan": 61.8,
+    "queriedAt": "2026-01-15",
+    "url": "https://plvr.land.moi.gov.tw/",
+    "note": "查詢名「範例社區」，預售逐筆；與 OOO 差 2 筆為內政部尚未收錄，待下次更新核對"
+  },
+  {
+    "source": "OOO",
+    "status": "verified",
+    "count": 50,
+    "avgUnitPriceWan": 52.6,
+    "minUnitPriceWan": 44.1,
+    "maxUnitPriceWan": 61.8,
+    "queriedAt": "2026-01-15",
+    "url": "",
+    "note": "查詢名「範例社區」，成屋＋預售逐筆為主來源；差額逐筆見 discrepancies"
+  },
+  {
+    "source": "XX",
+    "status": "verified",
+    "count": 50,
+    "avgUnitPriceWan": 52.6,
+    "minUnitPriceWan": 44.1,
+    "maxUnitPriceWan": 61.8,
+    "queriedAt": "2026-01-15",
+    "url": "",
+    "note": "銷售表結構以 XX 為準，整欄未賣欄位以 OOO 補欄"
+  }
+]
+```
+
+- 均價口徑：用該來源逐筆單價平均，排除特殊交易與疑重複（與社區卡均價推算、單價範圍同口徑）；來源彙總均價口徑不同時在 `note` 寫明，不混算。
+- 尚未查證的來源整列只寫 `{ "source": "OOO", "status": "pending", "note": "待查證" }`，不要先填 count／均價又留 pending（warnings 會指出矛盾）。
+- 缺欄不擋匯入：伺服器在 warnings 逐列明列缺哪欄（缺 status、verified 缺 count／avgUnitPriceWan／queriedAt、pending 卻帶筆數、欄位名寫錯、完全未帶 sourceSummaries），補齊後再匯入一次即可；舊資料照常顯示。
+- 社區列表卡「均價」優先用匯入彙總 `data.aggregate.avgUnitPriceWan`（有填 `avgLabel` 時標示該口徑）；沒填 aggregate 時伺服器依已匯入明細單價推算（排除特殊交易與疑重複），不必為卡片均價另填欄位，但來源卡均價仍須照上表填 `avgUnitPriceWan`。
 
 ## matrix（銷售表）
 
@@ -130,7 +192,7 @@
 4. **房屋坪防呆**：`housePing` 等於 `areaPing` 且有車位者視為誤填，修正或留空後才匯入；無車位統一編碼為車位三欄 null、房屋坪＝總坪；車位未公開則房屋坪與車位三欄都留空。
 5. **特殊交易與解約**：備註含特殊關係、債權債務等標 `category: "special"`；解約戶在 note 標「解約」，解約後再次出售為有效筆照常匯入。特殊交易與解約排除於漲跌、獲利與房價比較，預售總銷含特殊交易、排除解約。
 6. **日期**：民國日期轉西元只轉一次並抽查；只有年月不補日。
-7. **來源摘要**：`sourceSummaries` 各來源分開列，寫查詢名、查詢條件、筆數與查詢日期；筆數多者為主、衝突並列不合併。內政部筆數與最新交易日期異常時先懷疑漏旬批次，不要先結論未發布。
+7. **來源摘要**：`sourceSummaries` 各來源分開列，照下節完整範例填 `status`／`count`／`avgUnitPriceWan`／`queriedAt`（筆數與均價不要只寫在 `note`，UI 不讀 note 裡的數字）；筆數多者為主、衝突並列不合併。內政部筆數與最新交易日期異常時先懷疑漏旬批次，不要先結論未發布。
 
 ## verification（資料查核）
 
@@ -152,12 +214,37 @@
 }
 ```
 
-- 七項全 true 才可標 `complete`，未全過標 `partial`，畫面顯示「查核待補」與缺項。
-- 資料更新後受影響項目自動降為待複查；下次只查待補項目，不重查已完成項目。
-- `sources` 為通用鍵值（`moi` 加自訂鍵，如範例的 OOO／XX），值為 `verified` 已完整查核／`limited` 未完整讀取／`pending` 待查證；標籤由資料帶入，UI 通用顯示。
+七項逐項意思（`items` 七個布林，查完該項才填 `true`，沒查填 `false`，不要省略欄位）：
+
+| 鍵 | 顯示名 | 查什麼 |
+|---|---|---|
+| `transactions` | 成交筆數對帳 | 各來源筆數同口徑對帳、差額逐筆說明、重複列查證不補 |
+| `buildingStructure` | 棟別門牌欄結構 | 多棟／單棟判定、門牌欄不是棟別、欄名與明細戶別一致 |
+| `salesMatrix` | 銷售表對帳 | 格數＝已登錄＋未登錄＋無此戶、整欄未賣補欄、總戶拆分對齊 |
+| `basicInfo` | 基本資訊 | 總戶數拆分、地址、建商／公設／格局等逐欄查證或標待查證 |
+| `schoolDistrict` | 學區里鄰 | 以教育局官方里鄰劃分查國小／國中，不用平台標示代替 |
+| `ageBasis` | 屋齡依據 | 完工／屋齡依據年月查證，不只看建造執照 |
+| `specialTransactions` | 特殊交易標記 | 特殊關係、債權債務、解約逐筆標記正確 |
+
+- 查證完成寫法：七項全 `true` ＋ `status: "complete"` ＋ `checkedAt` 查核日期（YYYY-MM-DD）＋ `sources` 每來源狀態 ＋ `note` 摘要，畫面顯示「資料查核完成」。七項全 true 才可標 `complete`，未全過標 `partial` 並在 `note` 寫明缺哪幾項與原因，畫面顯示「查核待補 N/7」與缺項；標 complete 但未全 true 伺服器強制改 partial 並警告。
+- 未完成不要整組不寫：已查的填 `true`、未查的填 `false`，下次只補待補項目、不重查已完成項目。完全不帶 `verification` 畫面顯示「尚未查核」。
+- `sources` 為通用鍵值（`moi` 內政部加自訂鍵，如範例的 OOO／XX，鍵名英文字母開頭、英數與 `-_`、最長 20 字），值為 `verified` 已完整查核／`limited` 未完整讀取（如只讀到彙總，資料以其他來源補齊）／`pending` 待查證；與 `sourceSummaries` 的 `status` 分開：來源卡 verified 不等於查核 sources verified，兩邊都要填、狀態要一致（來源已查證完成就不要在 sources 留 pending）。
+- 資料更新後受影響項目自動降為待複查（帶新明細／銷售表／基本資訊變動且未同時帶新 verification 時）；匯入未帶 verification 保留既有查核不清除。
+
+## 生活機能與捷運步行（新增社區同趟完成）
+
+兩者機制不同，不要以為匯入成交資料就會自動長出來：
+
+- **捷運步行自動**：`data.address` 填正確門牌，importData 匯入時伺服器自動定位並沿街道算到各捷運站出口的步行分鐘存 `data.mrtWalk`、上捷運地圖；結果或待補原因回 warnings（定位信心不足不猜座標，查證正確門牌後更新匯入即自動補上）。車站清單目前只有北投／新北投／永安市場站，社區不在涵蓋範圍時 warnings 明示、不用人工改地圖資料檔。
+- **生活機能要自己試算**：它是 client 靜態試算資料（`client/src/life-circle-data.ts`），不是 importData 欄位，伺服器不會自動產生；沒試算社區頁就顯示「待試算」。新增社區第一次匯入完成時 warnings 會列這項待辦，查證端同趟做完、不要留到使用者截圖才發現：
+  1. 以社區門牌座標為起點，試算 13 項（超市市場／便利商店／餐飲／大型商業／幼兒園／學校／藥局／診所醫院／牙科／公園運動／文化社區／公車站／車站）：醫療三項（藥局／診所醫院／牙科）用健保署健保特約醫事機構名冊，其餘用 OpenStreetMap 地點；沿街道步行距離除以 80 公尺／分（未計紅綠燈），每項記最近分鐘 `minutes`、最近地點 `nearest`、15 分鐘內收錄數 `count15`（車站 `count15: null`）。分類口徑與限制見 life-circle-data.ts 檔頭與 `LIVING_AMENITY_SOURCE`（量販歸超市市場、大型商業只留百貨／購物中心／夜市、最近學校不等於學區等），誤標地點排除後重算、不只修被指出的那筆。
+  2. 結果寫入 `LIVING_AMENITY_BY_SLUG["<slug>"] = { name, city, district, items: { "超市市場": { minutes, nearest, count15 }, …13 項 } }`；試算日期寫 `LIVING_AMENITY_DATE`（YYYY-MM-DD）。
+  3. 機車 10 分鐘標準（選用）：沿實際機車道路路網算行駛分鐘，寫入 `LIVING_AMENITY_MOTO_BY_SLUG["<slug>"]`（每項 `{ minutes, nearest, count10 }`）；沒算時切換機車標準自動退回步行資料顯示，不顯示假數字。
+  4. 捷運地圖清單版（選用）：社區在已建車站涵蓋範圍時，把社區加進 `LIVING_AMENITY_CONFIGS` 對應地區設定的 `communities`（含 slug），地圖底部清單才看得到。
+  5. 改完 client 資料檔要重新建置才生效；建置與 typecheck 通過後回報試算日期與 13 項結果。座標只能用代表點時寫 `representativeNote` 標明待查證，不假裝精確門牌。
 
 ## 匯入後
 
-- 回報使用者：匯入筆數、已登錄格數、查核狀態、warnings 與待查證項。
+- 回報使用者：匯入筆數、已登錄格數、查核狀態、warnings 與待查證項；warnings 有 sourceSummaries 缺欄或生活機能待辦時先補齊再回報完成，不要把缺欄警告當成功略過。
 - 新社區第一次匯入完成會自動加入房價／獲利率比較與捷運地圖勾選；使用者手動取消後，更新匯入不重新加回。
 - 之後更新只抓匯入日後的新資料，增量合併，不整批重匯。

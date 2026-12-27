@@ -1,6 +1,6 @@
 # AGENTS.md（給接手的 Muse）
 
-這是房地產 App v1.0.4 的 Muse 版原始碼，安裝後 0 社區。作者：鄒錦翔 Edward Zou。
+這是房地產 App v1.0.5 的 Muse 版原始碼，安裝後 0 社區。作者：鄒錦翔 Edward Zou。
 
 ## 單一來源原則（強制）
 
@@ -20,6 +20,8 @@
 - 更新觸發規則（強制）：App 內「新增社區」與更新按鈕只建立待查證／要求更新標記，不會自己抓資料。使用者在聊天說「更新社區」後，才查看所有標記待查證／要求更新的社區，逐個查證匯入並回報；使用者沒有說就不更新，不得排背景排程自動更新。
 - 新增／更新社區前先讀 `skills/共用規則.md`、`skills/內政部實價登錄抓資料.md`、`skills/社區基本資訊範本.md`，逐條遵守。
 - 匯入照 `docs/IMPORT.md` 的 JSON 形狀與對帳門檻；對帳不過不匯入，標待複查並說明缺項。
+- 來源摘要欄位寫死（v1.0.5）：`data.sourceSummaries` 每列必填 `source`／`status`／`count`／`avgUnitPriceWan`／`queriedAt`（`minUnitPriceWan`／`maxUnitPriceWan`／`url`／`note` 選填），完整範例與 UI 顯示對照見 docs/IMPORT.md。UI 只在 `status: "verified"` 時顯示筆數與均價，查證完成不得缺 status 或留 `"pending"`，筆數與均價不要只寫在 note；缺欄 warnings 逐列明列，看到警告先補齊再回報完成。`data.verification` 七項布林逐項填（查完 true、未查 false 不省略），七項全 true 才標 complete，sources 狀態與 sourceSummaries 一致。
+- 生活機能與捷運步行同趟完成：捷運步行由 `data.address` 匯入時自動計算（結果看 warnings）；生活機能是 `client/src/life-circle-data.ts` 靜態試算資料、importData 不自動產生，新增社區同趟試算 13 項寫入 `LIVING_AMENITY_BY_SLUG[slug]` 並重建，未試算顯示待試算（步驟見 docs/IMPORT.md）。
 - 已匯入社區只抓匯入日後的新資料；更新前先比對筆數與最新成交日期，無新增就回報無新增。
 - 背景查證取消協議：撿起查證中社區時記下要求時間，每一步開始前確認未被使用者取消；被取消立刻停下、不存檔、不跳成功通知；匯入帶 `expectedUpdateRequestedAt` 讓伺服器擋下過期匯入。
 
