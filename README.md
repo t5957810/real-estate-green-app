@@ -10,6 +10,18 @@
 - 抓資料規格：見 [skills/](skills/)
 - 給接手 Muse 的規則：見 [AGENTS.md](AGENTS.md)
 
+## 預覽
+
+範例畫面：社區名稱與數字皆為虛構，安裝後為 0 社區。
+
+| 社區列表 | 銷售表 | 捷運地圖 |
+|---|---|---|
+| <img src="docs/images/preview-list.png" width="240" alt="社區列表（虛構範例）"> | <img src="docs/images/preview-matrix.png" width="240" alt="銷售表（虛構範例）"> | <img src="docs/images/preview-map.png" width="240" alt="捷運地圖（虛構範例）"> |
+| 社區卡片：均價、單價範圍與查核標籤 | 銷售表：每格日期、單價、總價與車位標記 | 車站步行圈與社區價格標記 |
+| **獲利率比較** | **獲利王與賠售王** | **房價比較** |
+| <img src="docs/images/preview-profit.png" width="240" alt="獲利率比較（虛構範例）"> | <img src="docs/images/preview-king.png" width="240" alt="獲利王與賠售王（虛構範例）"> | <img src="docs/images/preview-price.png" width="240" alt="房價比較（虛構範例）"> |
+| 同戶轉手獲利率中位數排名 | 轉手獲利與賠售代表戶，含持有年數與年化 | 單價與總價走勢圖 |
+
 ## 資料來源原則
 
 - 出廠預設**只使用內政部實價登錄與預售資料**（不動產交易實價查詢服務與政府開放資料）；架構保留通用多來源擴充介面，見 [docs/EXTENDING.md](docs/EXTENDING.md)。
