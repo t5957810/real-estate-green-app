@@ -29,12 +29,12 @@
 - 使用者在聊天說「更新社區」時，順便查看 GitHub 最新版（`version.json` 或最新 commit）；經使用者同意可排每週檢查、發現新版通知。沒有同意就不排。
 - 發現新版先通知使用者並說明變更，經使用者同意才更新（使用者說「更新房地產 App」即為同意更新）；不得未經同意自動更新，不得排背景排程自動更新程式。
 - 更新步驟：備份目前版本與資料、拉最新版程式、保留既有社區資料與偏好（資料庫不清空）、建置與 typecheck 驗證、確認版號與四分頁正常後回報。
-- 每次改版同步更新 `package.json` version、App 內版號顯示與根目錄 `version.json`（含 notes 簡短說明變更），三處一致。
+- 每次改版同步更新 `package.json` version、App 內版號顯示、server `APP_CURRENT_VERSION` 與根目錄 `version.json`（含 notes 簡短說明變更），四處一致；漏改 server 版號會讓檢查更新誤報有新版。
 
 ## 程式與交付
 
 - 這是 Muse 版原始碼，不要改成本機伺服器版，不要加本機轉接層；相依只用公開套件與 Muse Space SDK，不附 lockfile。
 - 空狀態必須能用：0 社區時四分頁、搜尋篩選、比較與地圖不崩潰、不顯示假資料，有引導文字。
 - 交付前驗證並附數字：建置與 typecheck 通過、空資料庫主要 actions 回傳 0 社區不報錯、手機寬渲染檢查四分頁空狀態、其他平台實際名稱全 repo 掃描 0 命中、OOO／XX 代稱有出現在 docs/EXTENDING.md。
-- 版號用語意化版號，每次修改更新 `package.json` version 與 App 內版號顯示，兩處一致；commit message 用 Conventional Commits（一行一變更，含版號），不得出現其他平台名稱。
+- 版號用語意化版號，每次修改四處版號（`package.json`、App 顯示、server `APP_CURRENT_VERSION`、`version.json`）一致；commit message 用 Conventional Commits（一行一變更，含版號），不得出現其他平台名稱。
 - 繁體中文、台灣用語；表格適合手機閱讀；不確定資料標明待查證，不虛構。
