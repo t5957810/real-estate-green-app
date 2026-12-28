@@ -1,5 +1,5 @@
 {
-  "version": "1.0.8",
+  "version": "1.0.9",
   "repo": "https://github.com/t5957810/real-estate-green-app",
-  "notes": "截圖入口收進「…」選單（首頁與社區頁標題列移除相機按鈕，避免誤按）；社區頁截圖改與首頁同一款依區塊拆多張，預覽逐張、一次分享全部。"
+  "notes": "程式檔案拆分第 1–2 批：App.tsx 型別、計算、偏好、捲動與共用小元件搬移至 types.ts、lib/ 與 components/，純搬移不改功能與畫面。"
 }
