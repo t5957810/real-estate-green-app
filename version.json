@@ -1,5 +1,5 @@
 {
-  "version": "1.0.14",
+  "version": "1.0.15",
   "repo": "https://github.com/t5957810/real-estate-green-app",
-  "notes": "程式檔案拆分第 5–8 批：社區頁、新增／別名表單、首頁篩選、比較共用、獲利率／房價比較、捷運地圖、生活機能搬移至 components/ 與 lib/price，字形圖示全換自繪 SVG，INSTALL.md 加 SDLC 開發流程定版，純搬移不改功能與畫面。"
+  "notes": "程式檔案拆分第 9 批收尾：首頁 Home、轉手獲利卡 ResaleProfitCard、可停止動作 hooks StoppableActions 搬移至 components/，版號抽 version.ts 單一來源，App.tsx 只剩路由組裝，純搬移不改功能與畫面。"
 }

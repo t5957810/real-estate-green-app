@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CHECKS = [
     ("package.json", r'"version"\s*:\s*"([0-9]+\.[0-9]+\.[0-9]+)"'),
     ("version.json", r'"version"\s*:\s*"([0-9]+\.[0-9]+\.[0-9]+)"'),
-    ("client/src/App.tsx", r'const VERSION\s*=\s*"v([0-9]+\.[0-9]+\.[0-9]+)"'),
+    ("client/src/version.ts", r'const VERSION\s*=\s*"v([0-9]+\.[0-9]+\.[0-9]+)"'),
     ("server/src/actions.ts", r'APP_CURRENT_VERSION\s*=\s*"([0-9]+\.[0-9]+\.[0-9]+)"'),
     ("README.md", r'v([0-9]+\.[0-9]+\.[0-9]+)'),
     ("INSTALL.md", r'v([0-9]+\.[0-9]+\.[0-9]+)'),
