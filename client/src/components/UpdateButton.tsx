@@ -70,7 +70,10 @@ export function UpdateButton({
         ) : phase === "completing-error" ? (
           "✕"
         ) : (
-          "↻"
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M20.5 12a8.5 8.5 0 1 1-2.5-6" />
+            <path d="M20.8 2.8v4h-4" />
+          </svg>
         )}
       </span>
     </button>
