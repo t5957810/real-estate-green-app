@@ -1,5 +1,5 @@
 {
-  "version": "1.0.15",
+  "version": "1.0.16",
   "repo": "https://github.com/t5957810/real-estate-green-app",
-  "notes": "程式檔案拆分第 9 批收尾：首頁 Home、轉手獲利卡 ResaleProfitCard、可停止動作 hooks StoppableActions 搬移至 components/，版號抽 version.ts 單一來源，App.tsx 只剩路由組裝，純搬移不改功能與畫面。"
+  "notes": "開發流程加入大功能三閘門觸發條件版（INSTALL.md）：大功能（新工具／新頁面／新 tab／跨工具／多批實作／資料口徑變更）全跑 clarify 需求釐清、analyze 文件一致性檢查、converge 需求逐條對照證據表，小修不強制但獨立驗收不省。純文件變更，不改功能與畫面。"
 }
