@@ -1,5 +1,6 @@
 import { StopIcon } from "../shared/StopIcon";
 import { HEADER_ROUND_BUTTON_CLASS, ProgressRing, phaseOf, type CompletingKind } from "./ActionProgress";
+import { CloseIcon } from "./GlyphIcons";
 
 /* ---------- 社區更新按鈕（右上角圓形玻璃＋進度環） ----------
    執行中（送出要求中／查證中）變停止狀態：紅色停止圖示，再按一次
@@ -68,7 +69,7 @@ export function UpdateButton({
         ) : phase === "completing" ? (
           "✓"
         ) : phase === "completing-error" ? (
-          "✕"
+          <CloseIcon />
         ) : (
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <path d="M20.5 12a8.5 8.5 0 1 1-2.5-6" />

@@ -7,6 +7,7 @@ import { useExportScreenshot } from "../lib/export";
 import { HEADER_ROUND_BUTTON_CLASS, ProgressRing, type ActionPhase, type ToastFn } from "./ActionProgress";
 import { VerificationTag } from "./VerificationTag";
 import type { ProjInfo } from "../types";
+import { CloseIcon } from "./GlyphIcons";
 
 function EllipsisIcon() {
   return (
@@ -176,7 +177,7 @@ export function HeaderActionsMenu({
         style={{ color: second.phase === "completing" ? "var(--success)" : "var(--red)" }}
         aria-hidden
       >
-        {second.phase === "completing" ? "✓" : "✕"}
+        {second.phase === "completing" ? "✓" : <CloseIcon />}
       </span>
       <span className="min-w-0 flex-1 text-[15px] font-medium text-[var(--text)]">
         {second.phase === "completing" ? second.completingLabel : second.completingErrorLabel}
@@ -218,7 +219,7 @@ export function HeaderActionsMenu({
     </button>
   ) : exportPhase === "completing-error" ? (
     <button type="button" role="menuitem" aria-label="匯出截圖失敗" disabled className={itemClass}>
-      <span className={`${iconWrap} font-bold`} style={{ color: "var(--red)" }} aria-hidden>✕</span>
+      <span className={`${iconWrap} font-bold`} style={{ color: "var(--red)" }} aria-hidden><CloseIcon /></span>
       <span className="min-w-0 flex-1 text-[15px] font-medium text-[var(--text)]">匯出截圖失敗</span>
     </button>
   ) : (

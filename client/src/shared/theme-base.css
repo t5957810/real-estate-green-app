@@ -44,7 +44,24 @@
   --space-accent: var(--accent);
 }
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
+    --bg: #000000;
+    --surface: #1c1c1e;
+    --surface2: #2c2c2e;
+    --text: #f2f2f7;
+    --dim: #98989f;
+    --border: #38383a;
+    --accent: #0a84ff;
+    --red: #ff453a;
+    --red-bg: #3d1114;
+    --success: #30d158;
+    --switch-off: #39393d;
+    /* 深色浮動層陰影加深約 0.35，黑底上仍分得出層 */
+    --float-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), 0 2px 6px rgba(0, 0, 0, 0.25);
+  }}
+/* 深色模式手動開啟（… 選單 toggle）：與系統深色同一組值 */
+
+  :root[data-theme="dark"] {
     --bg: #000000;
     --surface: #1c1c1e;
     --surface2: #2c2c2e;
@@ -59,7 +76,7 @@
     /* 深色浮動層陰影加深約 0.35，黑底上仍分得出層 */
     --float-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), 0 2px 6px rgba(0, 0, 0, 0.25);
   }
-}
+
 
 * { -webkit-tap-highlight-color: transparent; }
 /* 長按不選字（定版）：互動元件一律不可選字、無長按 callout；

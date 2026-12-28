@@ -5,6 +5,7 @@ import type { BuildingStructure, Cell, Tx } from "../types";
 import { HISTORY_TABLE_COLS, HistoryChangeBadge, UnitLabel } from "./TxBadges";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { ChevronIcon } from "./GlyphIcons";
 
 export function SelectedOverlay({
   closing,
@@ -1041,7 +1042,7 @@ export function DetailSheet({
                           ) : (
                             <span className="text-[var(--dim)]">0.0%</span>
                           )}
-                          <span aria-hidden className="text-sm leading-none text-[var(--dim)]">›</span>
+                          <span aria-hidden className="text-sm leading-none text-[var(--dim)]"><ChevronIcon dir="right" /></span>
                         </span>
                       </button>
                     );

@@ -1,6 +1,6 @@
 # AGENTS.md（給接手的 Muse）
 
-這是房地產 App v1.0.13 的 Muse 版原始碼，安裝後 0 社區。作者：鄒錦翔 Edward Zou。
+這是房地產 App v1.0.14 的 Muse 版原始碼，安裝後 0 社區。作者：鄒錦翔 Edward Zou。
 
 ## 單一來源原則（強制）
 

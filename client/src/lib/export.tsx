@@ -4,6 +4,7 @@ import { toCanvas } from "html-to-image";
 import { StopIcon } from "../shared/StopIcon";
 import { useScrollLock } from "./scroll";
 import { fillProgressBeforeToast, type ToastFn } from "../components/ActionProgress";
+import { ChevronIcon, CloseIcon } from "../components/GlyphIcons";
 
 /* ---------- 整頁截圖匯出 JPG（共用定版規格，2026-12-20） ----------
    入口是頁面名稱旁相機按鈕（CameraIcon 定版，HeaderActionsMenu
@@ -998,7 +999,7 @@ export function useExportScreenshot(
                   onClick={closePreview}
                   className="glass pressable flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm text-[var(--text)]"
                 >
-                  <span aria-hidden>✕</span>
+                  <span aria-hidden><CloseIcon /></span>
                 </button>
               </div>
               {preview.length > 1 && (
@@ -1010,7 +1011,7 @@ export function useExportScreenshot(
                     onClick={() => setPreviewIndex((i) => Math.max(0, i - 1))}
                     className="pressable flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--surface2)] text-lg font-bold text-[var(--text)] disabled:opacity-30"
                   >
-                    ‹
+                    <ChevronIcon dir="left" />
                   </button>
                   <div
                     data-floating-scroll=""
@@ -1052,7 +1053,7 @@ export function useExportScreenshot(
                     }
                     className="pressable flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--surface2)] text-lg font-bold text-[var(--text)] disabled:opacity-30"
                   >
-                    ›
+                    <ChevronIcon dir="right" />
                   </button>
                 </div>
               )}

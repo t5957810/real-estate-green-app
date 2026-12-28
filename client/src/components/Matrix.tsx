@@ -12,6 +12,7 @@ import { ExcludeSpecialToggle } from "./ExcludeSpecialToggle";
 import { CellKingBadge, CellLatestDownBadge, CellLatestUpBadge, CrownIcon, HistoryCountBadge, UnitLabel } from "./TxBadges";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
+import { ChevronIcon, CloseIcon } from "./GlyphIcons";
 
 export type SalesYearMode = "all" | "1y" | "2y" | "3y" | "custom" | "range";
 
@@ -169,7 +170,7 @@ export function DateSelectionRow({
         >
           {yearsSummary ?? "其他年份"}
           <span aria-hidden className="text-[10px] leading-none">
-            {expanded === "years" ? "▴" : "▾"}
+            <ChevronIcon dir={expanded === "years" ? "up" : "down"} />
           </span>
         </button>
       </div>
@@ -186,7 +187,7 @@ export function DateSelectionRow({
           style={{ background: "var(--blue-bg)", color: "var(--blue-tag)" }}
         >
           自訂區間：{rangeSummary}
-          <span aria-hidden className="font-semibold opacity-80">修改 ›</span>
+          <span aria-hidden className="font-semibold opacity-80">修改 <ChevronIcon dir="right" /></span>
         </button>
       )}
       {expanded === "range" && (
@@ -905,7 +906,7 @@ export function Matrix({
               >
                 {yearCustomSummary ?? "其他年份"}
                 <span aria-hidden className="text-[10px] leading-none">
-                  {expandedSection === "years" ? "▴" : "▾"}
+                  <ChevronIcon dir={expandedSection === "years" ? "up" : "down"} />
                 </span>
               </button>
             </div>
@@ -922,7 +923,7 @@ export function Matrix({
                 >
                   自訂區間：{yearRangeShortSummary}
                   <span aria-hidden className="font-semibold opacity-80">
-                    修改 ›
+                    修改 <ChevronIcon dir="right" />
                   </span>
                 </button>
                 ) : (
@@ -1621,7 +1622,7 @@ export function Matrix({
                 onClick={() => setDoorplateInfo(null)}
                 className="pressable -mr-1.5 -mt-1.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-base leading-none text-[var(--dim)]"
               >
-                ✕
+                <CloseIcon />
               </button>
             </div>
           </div>

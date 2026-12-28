@@ -1,5 +1,5 @@
 {
-  "version": "1.0.13",
+  "version": "1.0.14",
   "repo": "https://github.com/t5957810/real-estate-green-app",
-  "notes": "程式檔案拆分第 4 批下半：預售計算、銷售卡、成交明細、社區區塊、走勢與區塊截圖搬移至 lib/ 與 components/，更新圖示改細線 SVG，純搬移不改功能與畫面。"
+  "notes": "程式檔案拆分第 5–8 批：社區頁、新增／別名表單、首頁篩選、比較共用、獲利率／房價比較、捷運地圖、生活機能搬移至 components/ 與 lib/price，字形圖示全換自繪 SVG，INSTALL.md 加 SDLC 開發流程定版，純搬移不改功能與畫面。"
 }

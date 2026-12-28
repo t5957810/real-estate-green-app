@@ -1,3 +1,4 @@
+import { CloseIcon } from "./GlyphIcons";
 export function SearchClearButton({
   ariaLabel = "清除搜尋",
   onClear,
@@ -23,7 +24,7 @@ export function SearchClearButton({
         className="flex h-[18px] w-[18px] items-center justify-center rounded-full text-[11px] font-bold leading-none text-white"
         style={{ background: "#8e8e93" }}
       >
-        ✕
+        <CloseIcon />
       </span>
     </button>
   );

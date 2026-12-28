@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import type { ProjInfo, VerificationItemKey, VerificationSourceState } from "../types";
 import { taipeiDateOf } from "../lib/format";
 import { useScrollLock } from "../lib/scroll";
+import { ChevronIcon, CloseIcon } from "./GlyphIcons";
 
 export const VERIFICATION_TEMPLATE: {
   items: { key: VerificationItemKey; label: string }[];
@@ -210,7 +211,7 @@ export function VerificationTag({
             {label}
           </span>
           <span className="shrink-0 text-xs font-semibold text-[var(--dim)]">
-            查核明細 ›
+            查核明細 <ChevronIcon dir="right" />
           </span>
         </button>
       ) : (
@@ -272,7 +273,7 @@ export function VerificationTag({
                   onClick={() => setOpen(false)}
                   className="pressable -mr-1.5 -mt-1.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-base leading-none text-[var(--dim)]"
                 >
-                  ✕
+                  <CloseIcon />
                 </button>
               </div>
               <div

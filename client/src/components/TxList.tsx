@@ -13,6 +13,7 @@ import { type PriceDraftStore, PriceRangeFilter } from "./PriceRangeFilter";
 import { SearchClearButton } from "./SearchClearButton";
 import { CrownIcon, HistoryChangeBadge, KingRowBadge, MiddleSpecialChip, ResaleBadge, UnitLabel } from "./TxBadges";
 import { type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ChevronIcon } from "./GlyphIcons";
 
 /** 成交明細車位獨立一行文字：每列同位置標示，無車位／未公開也照樣一行。 */
 export function parkingLineText(t: Tx): string {
@@ -193,7 +194,7 @@ export function MultiSelect({
             {selected.length}
           </span>
         )}
-        <span aria-hidden className="text-xs text-[var(--dim)]">▾</span>
+        <span aria-hidden className="text-xs text-[var(--dim)]"><ChevronIcon dir="down" /></span>
       </button>
       {open && (
         <>

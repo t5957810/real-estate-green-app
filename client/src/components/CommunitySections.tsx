@@ -11,6 +11,7 @@ import { SalesYearChipList } from "./Matrix";
 import { SectionScreenshotButton, SectionScreenshotTitle } from "./SectionScreenshot";
 import { BasisChangedNote } from "./TxBadges";
 import { type ReactNode, useMemo, useRef, useState } from "react";
+import { ChevronIcon } from "./GlyphIcons";
 
 export function KeyStatCard({
   label,
@@ -805,7 +806,7 @@ export function UnitPriceTrendChart({
             {selection.mode === "range" ? rangeLabel : "自訂區間"}
           </span>
           <span aria-hidden className="text-xs text-[var(--dim)]">
-            {picker === "range" ? "▴" : "▾"}
+            <ChevronIcon dir={picker === "range" ? "up" : "down"} />
           </span>
         </button>
         <button
@@ -823,7 +824,7 @@ export function UnitPriceTrendChart({
         >
           <span className="whitespace-nowrap">{yearsSummary ?? "其他年份"}</span>
           <span aria-hidden className="text-xs text-[var(--dim)]">
-            {picker === "years" ? "▴" : "▾"}
+            <ChevronIcon dir={picker === "years" ? "up" : "down"} />
           </span>
         </button>
       </div>

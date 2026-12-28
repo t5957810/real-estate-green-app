@@ -4,6 +4,7 @@ import { aliasSummary } from "../lib/tx";
 import type { ProjInfo } from "../types";
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { CloseIcon } from "./GlyphIcons";
 
 export function knownPropertyType(type?: string): string {
   const t = (type ?? "").trim();
@@ -455,7 +456,7 @@ export function InfoRow({
               onClick={() => setOpen(false)}
               className="pressable -mr-1.5 -mt-1.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-base leading-none text-[var(--dim)]"
             >
-              ✕
+              <CloseIcon />
             </button>
           </div>
           <div

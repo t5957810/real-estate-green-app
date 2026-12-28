@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useScrollLock } from "../lib/scroll";
+import { CloseIcon } from "./GlyphIcons";
 
 export function InfoPopover({ label, children }: { label: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -127,7 +128,7 @@ export function InfoPopover({ label, children }: { label: string; children: Reac
               onClick={() => setOpen(false)}
               className="pressable -mr-1.5 -mt-1.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-base leading-none text-[var(--dim)]"
             >
-              ✕
+              <CloseIcon />
             </button>
           </div>
           <div

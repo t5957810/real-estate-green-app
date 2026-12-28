@@ -2,6 +2,7 @@ import { useExportScreenshot } from "../lib/export";
 import { CameraIcon } from "../shared/CameraIcon";
 import { StopIcon } from "../shared/StopIcon";
 import { ActionProgressBar, type ToastFn } from "./ActionProgress";
+import { CloseIcon } from "./GlyphIcons";
 
 /** 區塊截圖標題行（v1.28.0 使用者要求截圖要加上社區名稱）：
     只在匯出期間顯示（theme.css .export-only-title 平常
@@ -92,7 +93,7 @@ export function SectionScreenshotButton({
             </span>
           ) : ctl.phase === "completing-error" ? (
             <span aria-hidden className="font-bold" style={{ color: "var(--red)" }}>
-              ✕
+              <CloseIcon />
             </span>
           ) : (
             <CameraIcon />

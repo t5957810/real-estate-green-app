@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { CustomMonthRange } from "../types";
+import { ChevronIcon } from "./GlyphIcons";
 
 /** 自訂起訖年月面板（日期區間共用 template，v1.12.46 使用者定版
  *  截圖格式）：上方說明文字、起始／結束標籤、年下拉寬＋月下拉窄
@@ -104,7 +105,7 @@ export function CustomMonthRangePanel({
           aria-hidden
           className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-[var(--dim)]"
         >
-          ▾
+          <ChevronIcon dir="down" />
         </span>
       </span>
       <span className="relative w-[5.25rem] shrink-0">
@@ -125,7 +126,7 @@ export function CustomMonthRangePanel({
           aria-hidden
           className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-[var(--dim)]"
         >
-          ▾
+          <ChevronIcon dir="down" />
         </span>
       </span>
     </span>
