@@ -1562,3 +1562,25 @@ export function columnLayoutLabel(
     info.columnLayouts?.[`${building}|${unit}`] ?? info.columnLayouts?.[unit],
   );
 }
+
+export function pingSplit(t: Tx) {
+  const noParking = isNoParking(t);
+  const hasSplit = !noParking && t.parkingPing != null && t.parkingPing > 0;
+  const source = parkingSourceLabel(t);
+  const estimate = source !== "" && !source.includes("內政部");
+  // 房屋坪只在有真實紀錄且與總坪不同（或總坪缺）時顯示，無車位時房屋坪=總坪不重複
+  const showHouse =
+    t.housePing != null &&
+    (t.areaPing == null || Math.abs(t.housePing - t.areaPing) > 0.005);
+  return { noParking, hasSplit, estimate, source, showHouse };
+}
+
+export function roomType(t: Tx, slug?: string): string {
+  if (t.rooms != null) return `${t.rooms}房`;
+  if (slug === "zhongtai-zhuming") return t.unit.endsWith("7") ? "2房型" : "3房型";
+  return "格局未顯示";
+}
+
+/* Toast／回到頂部／右側捲軸：v1.35.0 換跨工具共用副本
+   （shared/Toast.tsx、shared/BackToTop.tsx，單一來源同步、
+   副本禁止手改）；本地舊實作已移除。 */

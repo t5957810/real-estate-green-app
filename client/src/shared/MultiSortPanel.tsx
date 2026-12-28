@@ -132,7 +132,7 @@ export function MultiSortPanel({ options, value, onChange, defaultSummary = "預
           borderRadius: 999, border: "none", background: SURFACE2, color: TEXT,
           fontSize: 14, fontWeight: 600, cursor: "pointer", WebkitTapHighlightColor: "transparent",
         }}>
-        <span aria-hidden style={{ flexShrink: 0 }}>⇅</span>
+        <svg aria-hidden width="13" height="16" viewBox="0 0 13 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}><path d="M3 5.5 6.5 2 10 5.5" /><path d="M3 10.5 6.5 14 10 10.5" /></svg>
         <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{summary}</span>
         <span aria-hidden style={{ fontSize: 12, color: DIM, flexShrink: 0 }}>▾</span>
       </button>

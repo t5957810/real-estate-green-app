@@ -1,5 +1,5 @@
 {
-  "version": "1.0.11",
+  "version": "1.0.12",
   "repo": "https://github.com/t5957810/real-estate-green-app",
-  "notes": "程式檔案拆分第 3 批：截圖匯出引擎、標題列選單、更新按鈕、動作進度與深色模式搬移至 lib/ 與 components/，純搬移不改功能與畫面。"
+  "notes": "程式檔案拆分第 4 批上半：基本資訊、明細 dialog、銷售表與成交徽章搬移至 components/，排序圖示改細線 SVG，純搬移不改功能與畫面。"
 }

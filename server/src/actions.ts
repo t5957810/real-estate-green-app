@@ -1772,7 +1772,7 @@ async function loadProjectBundle(
 
 /* 檢查更新：只讀取 GitHub 上公開的 version.json，不傳送任何
    使用者資料。抓取或解析失敗回傳 ok:false，不丟例外。 */
-const APP_CURRENT_VERSION = "1.0.11";
+const APP_CURRENT_VERSION = "1.0.12";
 const APP_REPO_URL = "https://github.com/t5957810/real-estate-green-app";
 const APP_VERSION_JSON_URL =
   "https://raw.githubusercontent.com/t5957810/real-estate-green-app/master/version.json";
