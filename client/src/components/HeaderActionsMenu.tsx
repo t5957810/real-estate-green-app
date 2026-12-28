@@ -8,6 +8,7 @@ import { HEADER_ROUND_BUTTON_CLASS, ProgressRing, type ActionPhase, type ToastFn
 import { VerificationTag } from "./VerificationTag";
 import type { ProjInfo } from "../types";
 import { CloseIcon } from "./GlyphIcons";
+import { SdlcPanel } from "./SdlcPanel";
 
 function EllipsisIcon() {
   return (
@@ -35,6 +36,18 @@ function RefreshIcon() {
     >
       <path d="M21 12a9 9 0 1 1-2.64-6.36" />
       <path d="M21 3v6h-6" />
+    </svg>
+  );
+}
+
+/** 開發流程圖示（選單項用）：節點連線，與其他選單圖示同線寬。 */
+function FlowIcon() {
+  return (
+    <svg aria-hidden width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="5" cy="6" r="2.4" />
+      <circle cx="19" cy="6" r="2.4" />
+      <circle cx="12" cy="18" r="2.4" />
+      <path d="M7.4 6h9.2M6.2 8.2l4 7.4M17.8 8.2l-4 7.4" />
     </svg>
   );
 }
@@ -85,6 +98,7 @@ export function HeaderActionsMenu({
   const anchorRef = useRef<HTMLDivElement>(null);
   const exportCtl = useExportScreenshot(baseName, toast, anchorRef, "home");
   const [open, setOpen] = useState(false);
+  const [sdlcOpen, setSdlcOpen] = useState(false);
   /* 捲動隔離（v1.29.4）：選單開著背景不跟滑。 */
   useScrollLock(open);
   useEffect(() => {
@@ -112,7 +126,7 @@ export function HeaderActionsMenu({
   const exportPhase = exportCtl.phase;
   const exportBusy = exportPhase === "pending" || exportPhase === "completing";
   const secondBusy = second.phase === "pending" || second.phase === "checking";
-  const menuLabel = `更多操作：匯出截圖、${second.label}、深色模式${verification ? "、資料查核明細" : ""}`;
+  const menuLabel = `更多操作：匯出截圖、${second.label}、深色模式、開發流程${verification ? "、資料查核明細" : ""}`;
   const exportLabel = exportBusy
     ? `停止匯出截圖，目前進度 ${Math.round(exportCtl.progress * 100)}%`
     : exportPhase === "stopping"
@@ -276,6 +290,18 @@ export function HeaderActionsMenu({
                 label="深色模式"
               />
             </div>
+            <div aria-hidden className="mx-3 border-t border-[var(--border)]" />
+            <button
+              type="button"
+              role="menuitem"
+              aria-label="開發流程"
+              onClick={() => { setOpen(false); setSdlcOpen(true); }}
+              className={itemClass}
+            >
+              <span className={iconWrap} style={{ color: "var(--accent)" }}><FlowIcon /></span>
+              <span className="min-w-0 flex-1 text-[15px] font-medium text-[var(--text)]">開發流程</span>
+              <span className="shrink-0 text-xs font-semibold text-[var(--dim)]">SDLC</span>
+            </button>
             {verification && (
               <>
                 <div aria-hidden className="mx-3 border-t border-[var(--border)]" />
@@ -291,6 +317,7 @@ export function HeaderActionsMenu({
         )}
       </div>
       {exportCtl.overlays}
+      <SdlcPanel open={sdlcOpen} onClose={() => setSdlcOpen(false)} />
     </div>
   );
 }
