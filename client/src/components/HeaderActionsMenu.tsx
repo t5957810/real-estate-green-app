@@ -79,6 +79,8 @@ export function HeaderActionsMenu({
   verification,
   darkMode,
   onDarkModeChange,
+  virtualScroll,
+  onVirtualScrollChange,
 }: {
   /** 匯出檔名前綴：社區名稱，或首頁的社區列表／獲利率比較／房價比較。 */
   baseName: string;
@@ -94,6 +96,9 @@ export function HeaderActionsMenu({
   /** 深色模式目前是否開啟（沒選過跟隨系統，App 層算好傳入）。 */
   darkMode: boolean;
   onDarkModeChange: (v: boolean) => void;
+  /** 社區列表虛擬捲動開關（首頁傳入；社區頁不傳不顯示，退路切回全渲染）。 */
+  virtualScroll?: boolean;
+  onVirtualScrollChange?: (v: boolean) => void;
 }) {
   const anchorRef = useRef<HTMLDivElement>(null);
   const exportCtl = useExportScreenshot(baseName, toast, anchorRef, "home");
@@ -126,7 +131,7 @@ export function HeaderActionsMenu({
   const exportPhase = exportCtl.phase;
   const exportBusy = exportPhase === "pending" || exportPhase === "completing";
   const secondBusy = second.phase === "pending" || second.phase === "checking";
-  const menuLabel = `更多操作：匯出截圖、${second.label}、深色模式、開發流程${verification ? "、資料查核明細" : ""}`;
+  const menuLabel = `更多操作：匯出截圖、${second.label}、深色模式、${virtualScroll != null ? "虛擬捲動、" : ""}開發流程${verification ? "、資料查核明細" : ""}`;
   const exportLabel = exportBusy
     ? `停止匯出截圖，目前進度 ${Math.round(exportCtl.progress * 100)}%`
     : exportPhase === "stopping"
@@ -290,6 +295,18 @@ export function HeaderActionsMenu({
                 label="深色模式"
               />
             </div>
+            {virtualScroll != null && onVirtualScrollChange && (
+              <>
+                <div aria-hidden className="mx-3 border-t border-[var(--border)]" />
+                <div role="menuitem" className="px-3 py-1">
+                  <SharedToggle
+                    on={virtualScroll}
+                    onChange={onVirtualScrollChange}
+                    label="虛擬捲動"
+                  />
+                </div>
+              </>
+            )}
             <div aria-hidden className="mx-3 border-t border-[var(--border)]" />
             <button
               type="button"

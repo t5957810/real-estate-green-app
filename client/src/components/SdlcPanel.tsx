@@ -3,7 +3,7 @@ import { BackButton } from "../shared/BackButton";
 import { useScrollLock } from "../lib/scroll";
 import { ChevronIcon } from "./GlyphIcons";
 
-/* 開發流程面板（v1.0.17 同步主版）：⋯ 選單入口，內容照 sdlc
+/* 開發流程面板（v1.0.17 同步主版，v1.0.18 新增虛擬捲動項目）：⋯ 選單入口，內容照 sdlc
    定版（六階段、三閘門、每次必驗、A–K 清單），功能項目清單
    遞迴呈現，md／html 項目可點開看全文，之後新增功能項目
    照 SDLC_ENTRIES 結構往下加，不寫死單頁。內容代稱化：
@@ -98,6 +98,38 @@ builder：逐行對帳、typecheck、build、截圖、資料對帳、升版。
 ## 風險與退路
 單例不得複製（scrollLock、PriceDraftStore、ThemeContext）；截圖靠 data-export-* 屬性原樣保留；某批失敗只退該批。`;
 
+
+const VIRTUAL_INTENT_MD = `# intent.md — 社區列表虛擬捲動（Plan）
+
+定版日期：2026-12-28，使用者選定虛擬捲動（不用分頁）。
+
+## 要解決什麼
+社區數量增加時全部卡片同時渲染，渲染與捲動效能下降。
+
+## 目標結果
+只渲染可見範圍加緩衝，數量再多也滑得順，體驗維持連續捲動不用翻頁。
+
+## 不做什麼
+不改搜尋／篩選／排序／最愛行為；不改卡片外觀；其他 tab 本批不動。
+
+## 成功標準
+- 捲動不掉幀、快速滑到底不白屏
+- tab 切換捲動位置保留
+- 截圖匯出全渲染不漏卡
+- ⋯ 選單開關可切回全渲染退路`;
+
+const VIRTUAL_SPEC_MD = `# spec.md — 社區列表虛擬捲動（Design）
+
+## 做法
+- 只渲染可見卡片加上下緩衝，高度量測後快取，未量測用估計高度，spacer 撐總高。
+- 維持整頁捲動與置頂列，不新增內層捲動區。
+- tab 保留掛載與高度快取，切回依既有捲動位置重算可見範圍。
+- 截圖匯出前暫時全渲染，匯出後還原。
+- ⋯ 選單開關切回全渲染，偏好保存。
+
+## 驗證
+typecheck、build、特例回歸、版號全處一致、禁用字眼 0、0 社區；獨立驗收只驗不改，iOS 實機手感待確認。`;
+
 function htmlPage(title: string, sections: [string, string[]][]): string {
   const body = sections
     .map(
@@ -135,6 +167,15 @@ const SDLC_ENTRIES: SdlcEntry[] = [
     children: [
       { id: "intent", title: "intent.md — 需求定版", kind: "md", body: INTENT_MD },
       { id: "spec", title: "spec.md — 設計規格", kind: "md", body: SPEC_MD },
+    ],
+  },
+  {
+    id: "feature-virtual-scroll",
+    title: "功能項目：社區列表虛擬捲動（2026-12-28）",
+    kind: "group",
+    children: [
+      { id: "virtual-intent", title: "intent.md — 需求定版", kind: "md", body: VIRTUAL_INTENT_MD },
+      { id: "virtual-spec", title: "spec.md — 設計規格", kind: "md", body: VIRTUAL_SPEC_MD },
     ],
   },
   { id: "flow-html", title: "新功能開發流程.html", kind: "html", body: FLOW_HTML },

@@ -14,6 +14,7 @@ import { ProfitCompare } from "./ProfitCompare";
 import { fmtRequestedAt } from "./ProjectPage";
 import { useStoppableRefresh, useStoppableUpdate } from "./StoppableActions";
 import { UpdateButton } from "./UpdateButton";
+import { VirtualList } from "./VirtualList";
 import { VerificationTag } from "./VerificationTag";
 import { MAP_ZOOM_MAX, MAP_ZOOM_MIN, type WalkPriceMode } from "./WalkMap";
 import { compareSemverClient, fmt, metricFontSize } from "../lib/format";
@@ -62,6 +63,8 @@ const HOME_QUERY_KEY = "home-search-query";
 const HOME_FAVORITES_KEY = "home-favorite-projects";
 /** 社區列表只看最愛開關：布林存伺服器偏好，重新整理保留。 */
 const HOME_FAVORITES_ONLY_KEY = "home-favorites-only";
+/** 社區列表虛擬捲動開關（v1.0.18）：預設開，⋯ 選單可切回全渲染退路，存伺服器偏好。 */
+const HOME_VIRTUAL_SCROLL_KEY = "home-virtual-scroll";
 /** 置頂搜尋卡縮起狀態（四 tab 共用一份；偏好 key 沿用舊名不遷移）。 */
 const HOME_FILTER_COLLAPSED_KEY = "home-compact-bar-collapsed";
 
@@ -844,6 +847,28 @@ export function Home({
         toast("error", "只看最愛保存失敗，下次開啟可能未還原");
       });
   };
+  const virtualScrollTouchedRef = useRef(false);
+  const [virtualScroll, setVirtualScrollState] = useState<boolean>(
+    () =>
+      typeof home?.prefs?.[HOME_VIRTUAL_SCROLL_KEY] === "boolean"
+        ? (home.prefs[HOME_VIRTUAL_SCROLL_KEY] as boolean)
+        : true,
+  );
+  useEffect(() => {
+    if (virtualScrollTouchedRef.current) return;
+    const saved = home?.prefs?.[HOME_VIRTUAL_SCROLL_KEY];
+    if (typeof saved === "boolean") setVirtualScrollState(saved);
+  }, [home?.prefs]);
+  const setVirtualScroll = (v: boolean) => {
+    virtualScrollTouchedRef.current = true;
+    setVirtualScrollState(v);
+    queryClient.setQueryData<HomeData>(["home"], (old) =>
+      old ? { ...old, prefs: { ...old.prefs, [HOME_VIRTUAL_SCROLL_KEY]: v } } : old,
+    );
+    void api.setPreference({ key: HOME_VIRTUAL_SCROLL_KEY, value: v }).catch(() => {
+      toast("error", "虛擬捲動設定保存失敗，下次開啟可能未還原");
+    });
+  };
   /* 搜尋卡縮起（v1.19.0 使用者要求、v1.19.1 展開用原卡、
      v1.19.5 收合完全由使用者決定）：四 tab 共用一份，
      存 session＋伺服器偏好，切 tab／重進維持上次選擇；收合後
@@ -1216,9 +1241,8 @@ export function Home({
   const listCards = useMemo(
     () => (
       <>
-      <div className="mt-3 space-y-3">
         {projects.length === 0 && (
-          <p className="rounded-2xl bg-[var(--surface)] p-6 text-center text-sm text-[var(--dim)]">
+          <p className="mt-3 rounded-2xl bg-[var(--surface)] p-6 text-center text-sm text-[var(--dim)]">
             {ordered.length === 0
               ? "目前還沒有社區。請在聊天請 Muse 新增社區，例如「請幫我新增○○社區」；也可以點下方「新增社區」建立待查證社區，Muse 會查證內政部實價登錄後匯入。"
               : favoritesOnly && favorites.length === 0
@@ -1240,7 +1264,13 @@ export function Home({
                         : "目前篩選下沒有社區，清除篩選看所有社區。"}
           </p>
         )}
-        {projects.map((p) => {
+        <VirtualList
+          className="mt-3"
+          items={projects}
+          itemKey={(p) => p.slug}
+          enabled={virtualScroll}
+          active={homeTab === "list" || sliding?.from === "list"}
+          renderItem={(p) => {
           const info = p.data as unknown as ProjInfo;
           const agg = info.aggregate;
           // 均價缺值推算（v1.0.5）：匯入沒填 aggregate 彙總時，
@@ -1422,8 +1452,8 @@ export function Home({
               </button>
             </article>
           );
-        })}
-      </div>
+          }}
+        />
       <p className="mt-4 text-xs leading-relaxed text-[var(--dim)]">
         各資料來源並列、不合併，差異見各社區頁；出廠預設只有內政部實價登錄。
       </p>
@@ -1451,6 +1481,9 @@ export function Home({
       onOpen,
       toggleFavorite,
       stopUpdateStable,
+      virtualScroll,
+      homeTab,
+      sliding,
     ],
   );
 
@@ -1501,6 +1534,8 @@ export function Home({
         <HeaderActionsMenu
           darkMode={darkMode}
           onDarkModeChange={onDarkModeChange}
+          virtualScroll={virtualScroll}
+          onVirtualScrollChange={setVirtualScroll}
           baseName={
             homeTab === "compare"
               ? "獲利率比較"

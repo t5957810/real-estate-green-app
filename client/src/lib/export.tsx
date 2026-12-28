@@ -849,6 +849,13 @@ export function useExportScreenshot(
     await yieldToInput();
     const isCancelled = () =>
       cancelledRef.current || generation !== generationRef.current;
+    /* 虛擬捲動列表截圖全渲染（v1.0.18）：擷圖前通知列表暫時
+       渲染全部卡片，等兩幀版面穩定再截，結束還原虛擬捲動。 */
+    window.dispatchEvent(
+      new CustomEvent("export-full-render", { detail: { full: true } }),
+    );
+    await yieldToInput();
+    await yieldToInput();
     try {
       const results =
         scope === "home"
@@ -912,6 +919,10 @@ export function useExportScreenshot(
       if (isCancelled()) return;
       toast("error", "匯出截圖失敗，請稍後再試");
       setPhase("idle");
+    } finally {
+      window.dispatchEvent(
+        new CustomEvent("export-full-render", { detail: { full: false } }),
+      );
     }
   };
 
