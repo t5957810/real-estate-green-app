@@ -103,7 +103,7 @@ export const fmtInt = (n: number | null | undefined) =>
   n == null ? "—" : Math.round(n).toLocaleString("zh-TW");
 
 /** 交易日期統一西元顯示：來源可能是民國（115/09、115/9/15）或已是西元
- *  （2026/9/23，昌隆內政部匯入），年份 >=1000 視為西元不再加 1911；
+ *  （2026/9/23，某案內政部匯入），年份 >=1000 視為西元不再加 1911；
  *  只有年月就只顯示年月，不編造日。 */
 export function rocToAd(roc: string): string {
   const m = roc.match(/^(\d+)\/(\d+)(?:\/(\d+))?$/);

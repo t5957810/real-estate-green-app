@@ -75,7 +75,7 @@ import { type PriceDraftStore, PriceRangeFilter, createPriceDraftStore, priceInp
 import { StatCard } from "./components/StatCard";
 import { VerificationTag, verificationFilterValue } from "./components/VerificationTag";
 
-const VERSION = "v1.0.9";
+const VERSION = "v1.0.10";
 
 /* 檢查更新偏好鍵（伺服器偏好保存）：自動檢查每日最多一次，
    關閉提示後同版號不再跳、更高版號才再跳。 */
@@ -317,14 +317,14 @@ function BasisChangedNote({
 }
 
 /* ---------- 一樓店面規則（2026-12-14 使用者要求） ----------
-   一樓有店面時，一樓戶數只算店面間數（如勝好一樓只有2戶店面
+   一樓有店面時，一樓戶數只算店面間數（如某案甲一樓只有2戶店面
    S1/S2）：一樓住家欄位格不算戶數、不算未登錄、不進剩餘／總銷
    房型推估；銷售表1F列只顯示店面格、其餘欄無此戶。沒有店面的
    社區一樓住家照原本規則；店面間數未查證時不套用、不猜。
    判定：店面總間數取 unitBreakdown.storefront，次取 layoutTotals
    「店面」。專屬店面欄（整欄只有1F，如S1/S2）與已成交店面格是
    店面格；住家欄位（2F以上同欄）延伸到1F的未登錄格，在1F住家
-   欄位格數多於店面總間數時全數視為無此戶（如上禾旺34欄1F格、
+   欄位格數多於店面總間數時全數視為無此戶（如某案戊34欄1F格、
    店面13間）。1F住家欄位格數不多於店面間數時（如每欄1F就是
    一間店面），未登錄1F格可能是未售店面，保留供剩餘店面認列、
    不標無此戶。已登錄1F格是真實成交，永遠保留顯示。
@@ -332,7 +332,7 @@ function BasisChangedNote({
    含一樓住家24戶＋8戶店面）：依戶數對帳判定——住家格數（含1F
    住家格、不含專屬店面欄）不超過住家總戶時，1F住家格是真實
    戶數、照同欄房型估，不扣除；格數超出住家總戶、且超出數不
-   少於1F住家未登錄格數時，才全數視為無此戶（上禾旺超出41格
+   少於1F住家未登錄格數時，才全數視為無此戶（某案戊超出41格
    ≥1F住家30格）。超出數少於1F住家格數時位置無法判定，不整批
    扣除，交給對帳 phantom 扣減並註明位置待查證。 */
 function MiddleSpecialChip({ text }: { text: string }) {
@@ -4282,11 +4282,11 @@ function schoolDistrictParts(sd: ProjInfo["schoolDistrict"]): {
 }
 
 /** 總戶數顯示（2026-12-14 使用者要求）：基本資料列有店面分開寫，
- *  如「75戶，2戶店面（總計77戶）」；有一般事務所另列，如品嘉
+ *  如「75戶，2戶店面（總計77戶）」；有一般事務所另列，如某案丁
  *  「120戶，2戶店面，3戶一般事務所（總計125戶）」；無店面
  *  （storefront=0）只寫戶數；店面戶數未查證（無 unitBreakdown/
  *  layoutTotals）標待查證、不猜；住家＋店面＋事務所與 totalUnits
- *  對不起來（來源不一致，如上禾旺482/483）總計顯示區間，來源
+ *  對不起來（來源不一致，如某案戊482/483）總計顯示區間，來源
  *  說明收進 ⓘ（totalUnitsNote）並列不選定。 */
 function totalUnitsParts(info: ProjInfo): {
   main: string;
@@ -6173,7 +6173,7 @@ function DetailSheet({
    舊版選取框是格子本身的 background＋boxShadow，dialog 消失卸載後
    才瞬間跳掉（綠色漲跌框還從內圈跳回外圈），看起來 lag；overlay
    淡出時底下格子原本的底色與漲跌框逐漸透出，落點銜接順。
-   不蓋文字（v1.9.63 使用者截圖遠雄 A10-13F 按下後格子資料不見）：
+   不蓋文字（v1.9.63 使用者截圖某案己 A10-13F 按下後格子資料不見）：
    overlay 底色一律半透明（--selected-bg／--selected-overlay），
    絕不用不透明底；overlay 明確 zIndex 0，格子／明細列文字容器
    relative z-[1]、徽章 z-10 以上，文字全程在 overlay 之上可見
@@ -6579,7 +6579,7 @@ function Matrix({
       a === "店面" ? 1 : b === "店面" ? -1 : a.localeCompare(b, "zh-TW", { numeric: true }),
     );
     // 店面欄位組（building=店面、unit=S01…）不是棟別：剔除特殊交易
-    // 開啟時比照店面欄隱藏，棟別切換只列住家棟別（如遠雄 A/B 棟）；
+    // 開啟時比照店面欄隱藏，棟別切換只列住家棟別（如某案己 A/B 棟）；
     // 取消剔除後「店面」切換出現，欄位 S01… 一組呈現。
     return excludeSpecial ? all.filter((b) => b !== "店面") : all;
   }, [cells, excludeSpecial]);
@@ -6599,10 +6599,10 @@ function Matrix({
           ),
     [cells, active, buildings, columnMode],
   );
-  /* 一樓店面欄（如勝好S1/S2、忠泰每棟S1/S2）：整欄只有1F，且格子
+  /* 一樓店面欄（如某案甲S1/S2、某案乙每棟S1/S2）：整欄只有1F，且格子
      不是已成交住家（已成交者類別為店面、未登錄者為未售店面）。
      比照 XX 銷售表，剔除特殊交易開啟時不顯示店面欄（顯示
-     住宅43/23、忠泰1F只顯示住家格），取消剔除後加回右側1F；
+     住宅43/23、某案乙1F只顯示住家格），取消剔除後加回右側1F；
      一般住家欄內的特殊格仍保留斜紋位置，不受此規則影響。 */
   const storefrontUnits = useMemo(
     () =>
@@ -6623,8 +6623,8 @@ function Matrix({
           }),
     [active, cells, columnMode, reconcile.firstFloorStorefrontTotal, latestTxByKey, units],
   );
-  /* 一樓住家格數（住家欄位延伸到1F的格）：忠泰一樓住家24戶與店面
-     8間並存，圖例與勝好「1樓只有店面」分開寫。 */
+  /* 一樓住家格數（住家欄位延伸到1F的格）：某案乙一樓住家24戶與店面
+     8間並存，圖例與某案甲「1樓只有店面」分開寫。 */
   const firstFloorResidentialCells = useMemo(
     () =>
       cells.filter(
@@ -7417,7 +7417,7 @@ function Matrix({
                   : cellMap.get(`${active}|${u}|${f}`);
                 if (!cell) {
                   /* 一樓店面規則：1F列只顯示店面格，住家欄位在1F沒有
-                     格子就是無此戶（如勝好1F只有S1/S2，其餘欄無此戶）；
+                     格子就是無此戶（如某案甲1F只有S1/S2，其餘欄無此戶）；
                      店面欄上方樓層交叉位置留白。店面間數未查證時不套用，
                      交叉位置維持留白、不猜。 */
                   if (f === 1 && reconcile.firstFloorStorefrontTotal != null)
@@ -8033,7 +8033,7 @@ function computePresaleSales(info: ProjInfo, transactions: Tx[]): PresaleSales {
   const countedSorted = [...counted].sort(
     (a, b) => tradeSortValue(a.tradeDate) - tradeSortValue(b.tradeDate) || a.id - b.id,
   );
-  // 來源筆數高於已匯入（如勝好來源46筆、內政部匯入45筆）或明細待完整匯入時，
+  // 來源筆數高於已匯入（如某案甲來源46筆、內政部匯入45筆）或明細待完整匯入時，
   // 口徑註明差額未計入，不假裝總額已完整。僅在已匯入逐筆全屬預售期時比對。
   const allPresale = presale.length === raw.length;
   const sourceMax = Math.max(
@@ -8070,7 +8070,7 @@ function computePresaleSales(info: ProjInfo, transactions: Tx[]): PresaleSales {
    剩餘 = 總戶數 − 已賣唯一戶（計入總銷的戶數；解約戶已回到可賣、含在剩餘內）。
    銷售表同一欄（同棟同戶型／同戶別欄）各樓層房型相同（不會 5 樓 A1 是
    2 房、10 樓 A1 變 3 房）：未登錄格房型取該欄已登錄戶的房型推定，
-   欄內一致或多數（過半）才推（如玖原 H 欄 10 戶 3 房、1 戶 2 房例外，
+   欄內一致或多數（過半）才推（如某案丙 H 欄 10 戶 3 房、1 戶 2 房例外，
    未登錄格推定 3 房）；欄內無多數或整欄無已登錄列「房型未定」，依已知
    欄位的房型分布推估平均價，先簡單估出總數並註明推估、不假裝已判定
    房型。預估金額優先用同欄同房型已賣平均總價，無同欄資料才用同房型
@@ -8099,8 +8099,8 @@ function computePresaleSales(info: ProjInfo, transactions: Tx[]): PresaleSales {
    （屬不可見差額），剩餘店面先自不可見戶數認列；不可見戶數不足時
    超出部分只認列專屬店面欄的1F未登錄格。一樓戶數只算店面間數：
    1F住家欄位格依一樓店面規則視為無此戶（見 firstFloorRule），
-   不算剩餘戶數、不進房型推估（如勝好1F只有2戶店面S1/S2）。
-   一樓住家與店面並存時（如忠泰1F住家24戶＋店面8間），1F住家
+   不算剩餘戶數、不進房型推估（如某案甲1F只有2戶店面S1/S2）。
+   一樓住家與店面並存時（如某案乙1F住家24戶＋店面8間），1F住家
    照同欄房型估、店面另列，認列優先專屬店面欄格、不誤認住家格。
    社區沒有店面時不另列，一樓住家照原本同欄房型規則估、不排除一樓。 */
 interface RemainingRow {
@@ -8336,7 +8336,7 @@ function computeRemaining(
       return top && top[1] * 2 > labeled ? top[0] : null;
     }
     if (slug === "zhongtai-zhuming") return unit.endsWith("7") ? "2房" : "3房";
-    // 整欄未賣欄位房型已知（查證寫入 columnLayouts，如勝好A2是3房）：
+    // 整欄未賣欄位房型已知（查證寫入 columnLayouts，如某案甲A2是3房）：
     // 以該房型估價（同房型已賣平均），不列房型未定分布推估。
     return (
       info.columnLayouts?.[`${building}|${unit}`] ??
@@ -8356,9 +8356,9 @@ function computeRemaining(
     return layoutAvg(label);
   };
   /* 房型未定／不可見戶的分布推估平均：已知欄位有幾欄是哪種房型，
-     就按該分布加權各房型已賣平均（如勝好已知2房3欄、3房3欄，
+     就按該分布加權各房型已賣平均（如某案甲已知2房3欄、3房3欄，
      房型未定9戶以兩房型平均的中間值推估）。 */
-  /* 專屬店面欄（整欄只有1F，如忠泰每棟S1/S2）：不進已知欄位房型
+  /* 專屬店面欄（整欄只有1F，如某案乙每棟S1/S2）：不進已知欄位房型
      分布，剩餘店面認列時優先認列這些格、不誤認1F住家格。 */
   const dedicatedStorefrontColumns = new Set<string>();
   {
@@ -8429,7 +8429,7 @@ function computeRemaining(
       }對不起來（總戶數與銷售表口徑待確認），房型與預估金額待查證，不硬估。`;
     } else {
       /* 一樓店面認列：專屬店面欄的1F未登錄格已明寫在銷售表內時
-         先認列（如玖原S1–S9共9格，店面全數在表內、不可見3戶是
+         先認列（如某案丙S1–S9共9格，店面全數在表內、不可見3戶是
          住家，不得先把不可見戶認列成店面、再把表內店面格誤列
          房型未定）；其餘剩餘店面再自不可見戶數認列（店面通常不
          在銷售表內）；仍不足時才認列其他1F未登錄格（優先同欄有
@@ -8454,7 +8454,7 @@ function computeRemaining(
           .map((c, i) => ({
             c,
             i,
-            // 專屬店面欄格優先（如忠泰每棟S1/S2、玖原S1–S9），不誤認1F住家格。
+            // 專屬店面欄格優先（如某案乙每棟S1/S2、某案丙S1–S9），不誤認1F住家格。
             rank: dedicatedStorefrontColumns.has(`${c.building}|${c.unit}`)
               ? 0
               : soldStorefrontColumns.has(`${c.building}|${c.unit}`)
@@ -8512,7 +8512,7 @@ function computeRemaining(
         }
       }
       /* 無此戶格（樓層位置未知）扣減：已知所在欄位（matrixNote
-         .phantomColumns，如勝好A2欄2格）自該欄房型戶數與預估扣減；
+         .phantomColumns，如某案甲A2欄2格）自該欄房型戶數與預估扣減；
          未寫所在欄位時先自房型未定戶數扣減，總剩餘戶數不變。 */
       const phantomColumns = info.matrixNote?.phantomColumns ?? [];
       let phantomDeducted = 0;
@@ -8913,7 +8913,7 @@ function computeLayoutDistribution(
     const phantomColumns = info.matrixNote?.phantomColumns ?? [];
     if (rec.phantomCells > 0 && phantomColumns.length === 0) {
       // 無此戶位置未知：真實未登錄戶是這批格子中的一部分，
-      // 房型無法判定，整批列待查證（如上禾旺未登錄3戶）。
+      // 房型無法判定，整批列待查證（如某案戊未登錄3戶）。
       unknownUnsold += Math.max(0, residentialUnreg.length - rec.phantomCells);
     } else {
       for (const c of residentialUnreg) {
@@ -8960,7 +8960,7 @@ function computeLayoutDistribution(
     fallbackFromMatrix();
   }
 
-  /* 一般事務所另段（如品嘉3戶）：總戶數取 unitBreakdown.office
+  /* 一般事務所另段（如某案丁3戶）：總戶數取 unitBreakdown.office
      （次取 layoutTotals），未售＝總戶－已賣事務所；上方路徑未
      判定時在此補入，對帳差額自待查證段扣減，不混入住家房型。 */
   const officeTotal =
@@ -9723,8 +9723,8 @@ function PresaleSalesCard({
         : null,
     [info, result, cells, slug],
   );
-  /* 一樓住家與店面並存（如忠泰1F住家24戶＋店面8間）與一樓只有
-     店面（如勝好、上禾旺1F住家欄位格為無此戶）口徑不同，ⓘ
+  /* 一樓住家與店面並存（如某案乙1F住家24戶＋店面8間）與一樓只有
+     店面（如某案甲、某案戊1F住家欄位格為無此戶）口徑不同，ⓘ
      說明分開寫；以對帳結果判定實際計入的1F住家格，被判無此戶
      者不算並存。 */
   const hasFirstFloorResidential = (() => {
@@ -11686,7 +11686,7 @@ const CHART_MAX_MONTHS = 240;
    在 ±3% 內＝量縮觀望。
    新案／歷史不足 4 年、前 2 年少於 5 筆時不因此不判斷：改比
    該社區自身銷售期間的開賣初期 vs 近期（曆月制，初期＝最早
-   成交月起首 6 個月、近期＝最新成交月往前 6 個月，勝好即
+   成交月起首 6 個月、近期＝最新成交月往前 6 個月，某案甲即
    2025/4–9 對 2026/5–10）；任一期少於 5 筆改首 12 個月 vs
    近 12 個月，再不足才明示筆數不足。期間太短、初期與近期
    重疊過多（首 6／近 6 需期間至少 12 個月不重疊、首 12／
@@ -25013,7 +25013,7 @@ function LivingAmenityStandardToggle({
 
 /** 達標標籤（門檻分達標／未達標／5 分內，清單列、單一版
     摘要與清單 dialog 共用同一支）。
-    v1.28.2 使用者指出未全達標整顆膠囊紅底不合理（勝好
+    v1.28.2 使用者指出未全達標整顆膠囊紅底不合理（某案甲
     達標 11/13、未達標 2 項，只有 2 項未達標不該全紅）：
     改分段配色——同一顆膠囊左段「15 分達標 x/13」淺綠底
     深綠字、右段「未達標 x 項」才鮮紅底白字，全達標不

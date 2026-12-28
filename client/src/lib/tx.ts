@@ -295,7 +295,7 @@ export function unitText(
 }
 
 /** 門牌副標：欄名改採戶別代碼的社區（如 A1），原門牌保留在
- *  明細備註「門牌：昌隆一街100號」，明細列副標與搜尋都帶出來。 */
+ *  明細備註「門牌：範例路100號」，明細列副標與搜尋都帶出來。 */
 export function doorplateOf(t: { note?: string }): string | null {
   const m = (t.note ?? "").match(/門牌：([^；]+)/);
   return m?.[1]?.trim() || null;
@@ -559,7 +559,7 @@ export const CATEGORY_LABEL: Record<string, string> = {
   special: "特殊交易",
 };
 /* 特殊交易判定：category 非 general，或備註明寫特殊關係／債權
-   債務（2026-12-15 上興 B6-3F 教訓：內政部備註「受債權債務
+   債務（2026-12-15 某案辛 B6-3F 教訓：內政部備註「受債權債務
    關係影響或債務抵償」但 category 漏標 general，曾進房價比較
    最低候選）。更名登記（關係夫妻）是原購屋更名、價格為市價，
    不在此列。資料層另由匯入防呆修正 category。 */
@@ -1483,7 +1483,7 @@ export function isCancelledTx(t: Tx): boolean {
 }
 
 /** 已知預售筆數：優先 presaleSales.knownCount，否則自來源差異/彙總文字擷取
- *  「預售（期）N筆」的最大值（如上禾旺「預售479筆」）。 */
+ *  「預售（期）N筆」的最大值（如某案戊「預售479筆」）。 */
 
 export function layoutLabel(t: Tx, slug?: string): string | null {
   if (t.category === "storefront") return "店面";
