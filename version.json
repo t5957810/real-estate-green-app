@@ -1,5 +1,5 @@
 {
-  "version": "1.0.10",
+  "version": "1.0.11",
   "repo": "https://github.com/t5957810/real-estate-green-app",
-  "notes": "程式檔案拆分第 1–2 批：App.tsx 型別、計算、偏好、捲動與共用小元件搬移至 types.ts、lib/ 與 components/，純搬移不改功能與畫面。"
+  "notes": "程式檔案拆分第 3 批：截圖匯出引擎、標題列選單、更新按鈕、動作進度與深色模式搬移至 lib/ 與 components/，純搬移不改功能與畫面。"
 }
