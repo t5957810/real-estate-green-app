@@ -12,6 +12,7 @@ import { SectionScreenshotButton, SectionScreenshotTitle } from "./SectionScreen
 import { BasisChangedNote } from "./TxBadges";
 import { type ReactNode, useMemo, useRef, useState } from "react";
 import { ChevronIcon } from "./GlyphIcons";
+import { CollapsibleText } from "./CollapsibleText";
 
 export function KeyStatCard({
   label,
@@ -1374,7 +1375,7 @@ export function SourceSummaries({ info }: { info: ProjInfo }) {
             ) : (
               <p className="mt-1.5 text-sm text-[var(--dim)]">待查證，尚無筆數與均價。</p>
             )}
-            {s.note && <p className="mt-1 text-xs leading-relaxed text-[var(--dim)]">{s.note}</p>}
+            {s.note && <div className="mt-1 text-xs leading-relaxed text-[var(--dim)]"><CollapsibleText text={s.note} /></div>}
           </div>
         ))}
       </div>

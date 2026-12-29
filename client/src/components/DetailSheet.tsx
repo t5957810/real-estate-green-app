@@ -6,6 +6,7 @@ import { HISTORY_TABLE_COLS, HistoryChangeBadge, UnitLabel } from "./TxBadges";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { ChevronIcon } from "./GlyphIcons";
+import { CollapsibleText } from "./CollapsibleText";
 
 export function SelectedOverlay({
   closing,
@@ -643,7 +644,7 @@ export function DetailSheet({
     }
     detailFields.push({ label: "來源", value: tx.source, span: true });
     if (tx.note) {
-      detailFields.push({ label: "備註", value: tx.note, size: "sm", span: true });
+      detailFields.push({ label: "備註", value: <CollapsibleText text={tx.note} />, size: "sm", span: true });
     }
   }
   /* 特殊交易夾在中間註記：該列標「夾中間・不計」、緊接其後的一般列

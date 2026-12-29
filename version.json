@@ -1,5 +1,5 @@
 {
-  "version": "1.0.20",
+  "version": "1.0.21",
   "repo": "https://github.com/t5957810/real-estate-green-app",
-  "notes": "開發流程加入大功能成本紀錄（cost.md：子代理數分角色、返工輪數、token 估算與口徑），驗證 SDLC 流程成本；純文件，不改功能。維持 0 社區。"
+  "notes": "備註等長文字預設顯示 3 行、可展開收合，短文無按鈕，截圖匯出全展開。維持 0 社區。"
 }

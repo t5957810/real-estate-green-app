@@ -5,6 +5,7 @@ import type { ProjInfo } from "../types";
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { CloseIcon } from "./GlyphIcons";
+import { CollapsibleText } from "./CollapsibleText";
 
 export function knownPropertyType(type?: string): string {
   const t = (type ?? "").trim();
@@ -893,7 +894,7 @@ export const BASIC_INFO_TEMPLATE: BasicInfoField[] = [
     color: "#8e8e93",
     missing: "待查證",
     visible: ({ info }) => Boolean(info.note?.trim()),
-    value: ({ info }) => (info.note?.trim() ? { main: info.note.trim() } : null),
+    value: ({ info }) => (info.note?.trim() ? { main: info.note.trim(), valueNode: <CollapsibleText text={info.note.trim()} className="text-left text-sm font-medium" /> } : null),
   },
   {
     key: "moiNote",
@@ -902,7 +903,7 @@ export const BASIC_INFO_TEMPLATE: BasicInfoField[] = [
     color: "#48484a",
     missing: "待查證",
     visible: ({ info }) => Boolean(info.moiNote?.trim()),
-    value: ({ info }) => (info.moiNote?.trim() ? { main: info.moiNote.trim() } : null),
+    value: ({ info }) => (info.moiNote?.trim() ? { main: info.moiNote.trim(), valueNode: <CollapsibleText text={info.moiNote.trim()} className="text-left text-sm font-medium" /> } : null),
   },
 ];
 
@@ -916,7 +917,7 @@ export function CommunityBasicInfoTemplate(ctx: BasicInfoContext) {
         const raw = field.value(ctx);
         const missing =
           typeof field.missing === "function" ? field.missing(ctx) : field.missing;
-        const value = shortenBasicValue(raw ?? { main: missing });
+        const value = raw?.valueNode ? raw : shortenBasicValue(raw ?? { main: missing });
         const fieldInfo = typeof field.info === "function" ? field.info(ctx) : field.info;
         const detail = [value.detail, fieldInfo]
           .map((s) => (s ? cleanBasicText(s) : ""))

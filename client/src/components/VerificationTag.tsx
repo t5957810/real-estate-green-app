@@ -4,6 +4,7 @@ import type { ProjInfo, VerificationItemKey, VerificationSourceState } from "../
 import { taipeiDateOf } from "../lib/format";
 import { useScrollLock } from "../lib/scroll";
 import { ChevronIcon, CloseIcon } from "./GlyphIcons";
+import { CollapsibleText } from "./CollapsibleText";
 
 export const VERIFICATION_TEMPLATE: {
   items: { key: VerificationItemKey; label: string }[];
@@ -354,9 +355,9 @@ export function VerificationTag({
                   <p className="mt-3.5 text-xs font-bold text-[var(--dim)]">
                     查核摘要與待查證項
                   </p>
-                  <p className="mt-1 whitespace-pre-line text-[13px] leading-relaxed">
-                    {state.note}
-                  </p>
+                  <div className="mt-1 whitespace-pre-line text-[13px] leading-relaxed">
+                    <CollapsibleText text={state.note} />
+                  </div>
                 </>
               )}
               {state.kind === "none" && (

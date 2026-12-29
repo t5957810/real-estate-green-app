@@ -1333,3 +1333,10 @@ body {
    共用元件跟著 color-scheme 切換。 */
 :root[data-theme="dark"] { color-scheme: dark; }
 :root[data-theme="light"] { color-scheme: light; }
+
+/* 匯出期間長文字全展開（v1.0.21）：備註縮合在截圖裡不截斷。 */
+.exporting-page .collapsible-text {
+  display: block !important;
+  -webkit-line-clamp: unset !important;
+  overflow: visible !important;
+}
