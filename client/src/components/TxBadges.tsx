@@ -230,7 +230,7 @@ export function HistoryCountBadge({ count }: { count: number }) {
   return (
     <span
       aria-hidden
-      className="export-badge tnum absolute -right-1.5 -top-1.5 z-10 flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[11px] font-extrabold leading-none text-white shadow-[0_1px_4px_rgba(0,0,0,0.3)]"
+      className="export-badge tnum absolute -right-1.5 -top-1.5 z-40 flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[11px] font-extrabold leading-none text-white shadow-[0_1px_4px_rgba(0,0,0,0.3)]"
       style={{ background: "var(--count-badge-bg)" }}
     >
       {count}

@@ -646,8 +646,9 @@ export function Matrix({
      grid 欄寬，標題寬度同樣固定一致。 */
   const salesTableWidthPx =
     32 + Math.max(visibleUnits.length, 1) * 78 + (visibleUnits.length + 2) * 3;
-  /* v1.0.22 同步主版 v1.43.1：棟別列移出捲動容器，戶別表頭 sticky 零偏移，
-     不再以估計棟別列高（60px）偏移表頭，避免表頭錯位蓋住格子。 */
+  /* v1.0.23 同步主版 v1.43.2：棟別列＋捲動容器整組 sticky（往下滑整組
+     固定），戶別表頭在容器內 sticky 零偏移，不以估計棟別列高偏移，
+     避免 iOS 偏移雙算表頭浮在表格中間遮格。 */
   const salesHeadTopPx = 0;
   const buildingRowClass =
     "building-scroll relative flex flex-nowrap items-center justify-start gap-1.5 overflow-x-auto";
@@ -1073,9 +1074,12 @@ export function Matrix({
           圖例 ul 留在容器外。flow-root 防置頂組 mt-1.5 margin 穿出
           容器、置頂位置與間距不變；容器不得加 overflow（會讓 sticky
           失效）。單棟無棟別列時置頂組只剩戶別標題列，同樣只到表底。 */}
-      <div className="relative mt-2 w-full">
-      {/* 棟別切換列（僅多棟，v1.0.22 同步主版 v1.43.1）：移出捲動容器，
-          不再 sticky 佔位偏移戶別表頭；窄膠囊靠左、單列水平捲動、右緣
+      <div
+        className="sticky z-30 mt-2 w-full bg-[var(--surface)]"
+        style={{ top: stickyTop }}
+      >
+      {/* 棟別切換列（僅多棟，v1.0.23 同步主版 v1.43.2）：在捲動容器外、
+          與容器整組 sticky；窄膠囊靠左、單列水平捲動、右緣
           淡出、選中自動捲入。單棟社區 A–I 是戶別欄，沒有棟別列。 */}
       {!columnMode && (
       <div className="bg-[var(--surface)] pb-1.5">
@@ -1129,7 +1133,7 @@ export function Matrix({
         }}
         aria-label="銷售表可左右捲動"
       >
-      <div style={{ width: salesTableWidthPx, minWidth: "100%" }}>
+      <div style={{ width: salesTableWidthPx + 8, minWidth: "100%", paddingRight: 8 }}>
       {/* 戶型/戶別標題列（多棟 A1/A2…、單棟 A–I）：與棟別同組置頂
           （單棟無棟別列時置頂組只剩標題列，上方間距由 sticky 包裝層給）。
           與格子區等寬、共用 gridStyle 欄寬；內層以 transform 跟著格子區
