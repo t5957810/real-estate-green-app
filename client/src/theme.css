@@ -670,6 +670,42 @@ body {
 /* Sales table fluid cell type: scales with container width and column count */
 .sales-section { container-type: inline-size; }
 .sales-grid { --u: 6; }
+/* 銷售表置頂組玻璃風格（同步主版 v1.43.4）：整組一層半透明
+   模糊，格子從下方滑過被模糊不透字；模糊 14px 兼顧效能。
+   深色模式 --glass token 自動切換。 */
+.sales-head-glass {
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(14px) saturate(1.6);
+  backdrop-filter: blur(14px) saturate(1.6);
+  border-bottom: 1px solid var(--border);
+}
+/* 樓層標籤／戶別表頭玻璃格：與樓層欄格同款；不逐格
+   backdrop-filter，水平捲動不逐幀重算模糊、不 lag。 */
+.sales-head-cell {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--surface) 62%, transparent),
+    color-mix(in srgb, var(--surface2) 42%, transparent)
+  );
+  box-shadow:
+    inset 0 1px 0 var(--glass-border),
+    inset 0 0 0 1px color-mix(in srgb, var(--border) 55%, transparent);
+  border-radius: 10px;
+}
+/* 樓層欄格玻璃風格：高不透明度漸層，水平捲動時下方文字
+   不透出重疊；不用 backdrop-filter 避免逐幀模糊 lag。 */
+.sales-floor-cell {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--surface) 92%, transparent),
+    color-mix(in srgb, var(--surface2) 82%, transparent)
+  );
+  box-shadow:
+    inset 0 1px 0 var(--glass-border),
+    3px 0 0 color-mix(in srgb, var(--surface) 92%, transparent),
+    4px 0 0 var(--border);
+  border-radius: 8px;
+}
 .cell-date { font-size: 9px; line-height: 1.15; }
 /* 銷售表格子日期定版（v1.12.43 B 白底藍框）：白底深藍粗字＋
    1px 藍框標籤，與上漲亮紅框、賠售螢光綠框、選取黑色細框
@@ -702,7 +738,7 @@ body {
    auto 時 overflow-y 的 visible 會被算成 auto，水平捲軸出現
    擠壓高度後可能連鎖出現垂直捲軸、寬度再變、內容重排，
    捲軸反覆出現消失閃動；鎖住 y 軸只留水平捲動。 */
-.sales-scroll { -webkit-overflow-scrolling: touch; overflow-y: hidden; overscroll-behavior-x: none; touch-action: pan-x pan-y; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+.sales-scroll { -webkit-overflow-scrolling: touch; overflow-y: hidden; overscroll-behavior-x: none; touch-action: pan-x pan-y; scrollbar-width: thin; scrollbar-color: var(--border) transparent; overflow-anchor: none; }
 .sales-scroll::-webkit-scrollbar { height: 4px; }
 .sales-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
 
@@ -880,6 +916,7 @@ body {
 .exporting-page .export-badge,
 .exporting-page .export-no-shadow,
 .exporting-page .glass,
+.exporting-page .sales-head-glass,
 .exporting-page .glass-dialog,
 .exporting-page .glass-panel,
 .exporting-page .glass-blue {

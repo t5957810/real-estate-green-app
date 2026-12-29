@@ -1,5 +1,5 @@
 {
-  "version": "1.0.23",
+  "version": "1.0.24",
   "repo": "https://github.com/t5957810/real-estate-green-app",
-  "notes": "銷售表整組固定：棟別列＋容器整組 sticky、表頭零偏移、次數徽章層級高於表頭且右側預留。維持 0 社區。"
+  "notes": "銷售表還原整組固定結構：棟別列＋戶別表頭整組 sticky、表頭 transform 同幀同步、樓層／戶別玻璃風格、樓層欄覆蓋層凍結、點樓層不穿透。維持 0 社區。"
 }

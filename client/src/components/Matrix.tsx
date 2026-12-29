@@ -170,7 +170,7 @@ export function DateSelectionRow({
         >
           {yearsSummary ?? "其他年份"}
           <span aria-hidden className="text-[10px] leading-none">
-            <ChevronIcon dir={expanded === "years" ? "up" : "down"} />
+            <ChevronIcon dir={expanded === "years" ? "up" : "down"} size={10} />
           </span>
         </button>
       </div>
@@ -187,7 +187,7 @@ export function DateSelectionRow({
           style={{ background: "var(--blue-bg)", color: "var(--blue-tag)" }}
         >
           自訂區間：{rangeSummary}
-          <span aria-hidden className="font-semibold opacity-80">修改 <ChevronIcon dir="right" /></span>
+          <span aria-hidden className="font-semibold opacity-80">修改 <ChevronIcon dir="right" size={11} /></span>
         </button>
       )}
       {expanded === "range" && (
@@ -494,12 +494,40 @@ export function Matrix({
   );
   const dense = false;
   const scrollRef = useRef<HTMLDivElement>(null);
-  /* 單一捲動容器同一 table（主版 v1.41.1 同步）：棟別列、
-     戶別表頭與格子同一容器，表頭 sticky top、樓層 sticky
-     left，不再 scrollLeft／transform 同步。切棟水平歸零。 */
+  const headTrackRef = useRef<HTMLDivElement>(null);
+  const floorDragRef = useRef<{ x: number; left: number } | null>(null);
+  /* 銷售表還原 v1.41.0 做法（使用者要求只改銷售表）：
+     棟別列＋戶別表頭是置頂組，整組 sticky 黏在標題列下方
+     （只限銷售表本體，滑過表底圖例區被推出消失）；表身
+     水平捲動容器（.sales-scroll）全高跟整頁直向捲，樓層欄
+     sticky left；戶別表頭列在置頂組內，表身水平捲動時以
+     transform 逐幀同步（觸控滑動與慣性滑行都跟到停，
+     v1.41.0 定版）。不用 v1.41.1 之後的單一容器內部雙向
+     捲＋th sticky（iOS 偏移雙算、表頭浮中間遮格的來源）。
+     切棟別水平捲回最左，表頭同步歸零。 */
+  const syncHeadTrack = () => {
+    const body = scrollRef.current;
+    const track = headTrackRef.current;
+    if (body && track)
+      track.style.transform = `translate3d(${-body.scrollLeft}px, 0, 0)`;
+  };
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollLeft = 0;
+    syncHeadTrack();
   }, [active, columnMode]);
+  /* 水平移動不 lag：被動監聽直接寫表頭 transform（合成器
+     位移），不經 React 合成事件、不 setState、不逐幀重
+     渲染；不用 rAF 延後一幀，表頭與格子同幀對齊，慣性
+     滑行 scroll 事件持續觸發跟到停。 */
+  useEffect(() => {
+    const body = scrollRef.current;
+    if (!body) return;
+    const onScroll = () => syncHeadTrack();
+    body.addEventListener("scroll", onScroll, { passive: true });
+    syncHeadTrack();
+    return () => body.removeEventListener("scroll", onScroll);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, columnMode, visibleUnits.length]);
   /* 棟別列單列水平捲動：棟數多放不下時該列自己捲（整頁不橫捲、不換行往下疊），
      右邊還有棟別時右緣淡出提示可捲；選中棟別自動捲入可視範圍。 */
   const buildingRowRef = useRef<HTMLDivElement>(null);
@@ -608,18 +636,23 @@ export function Matrix({
     yearMode === "range" && yearRange
       ? compareSellWindowLabel(makeCustomSellWindow(yearRange))
       : null;
-  /* 年份按鈕出現偵測（主版 v1.41.1）：表格容器頂部捲過
-     stickyTop 且底部仍在下方才算置頂中。 */
+  /* 年份按鈕出現偵測：上方篩選區塊已捲出置頂標題列下方、
+     銷售表身仍在畫面內就算「置頂中」，標題列年份按鈕出現；
+     滑超過表底消失。捲動 passive＋rAF 節流，只在狀態翻轉
+     時回報。 */
+  const filterBlockRef = useRef<HTMLDivElement | null>(null);
   const stuckRef = useRef(false);
   useEffect(() => {
     const scroller = pageScroller();
     let raf = 0;
     const check = () => {
       raf = 0;
-      const el = scrollRef.current;
-      if (!el) return;
-      const r = el.getBoundingClientRect();
-      const stuck = r.top < stickyTop && r.bottom > stickyTop + 80;
+      const filterEl = filterBlockRef.current;
+      const tableEl = scrollRef.current;
+      if (!filterEl || !tableEl) return;
+      const stuck =
+        filterEl.getBoundingClientRect().bottom < stickyTop &&
+        tableEl.getBoundingClientRect().bottom > stickyTop + 80;
       if (stuck !== stuckRef.current) {
         stuckRef.current = stuck;
         onStuckChange(stuck);
@@ -642,14 +675,15 @@ export function Matrix({
     };
   }, [stickyTop, onStuckChange]);
   /* 格寬固定（使用者要求）：所有建案同一格寬 78px，不因欄數少就拉寬、
-     欄多就在區塊內水平捲動（樓層欄凍結）；戶別欄標題與格子共用同一
-     grid 欄寬，標題寬度同樣固定一致。 */
+     欄多就在區塊內水平捲動（樓層欄凍結）；戶別表頭與格子同一
+     table 欄寬（colgroup），永遠對齊。表寬＝樓層欄 32px＋
+     戶別欄 78px×欄數＋border-spacing 3px×（欄數＋2）。 */
   const salesTableWidthPx =
     32 + Math.max(visibleUnits.length, 1) * 78 + (visibleUnits.length + 2) * 3;
-  /* v1.0.23 同步主版 v1.43.2：棟別列＋捲動容器整組 sticky（往下滑整組
-     固定），戶別表頭在容器內 sticky 零偏移，不以估計棟別列高偏移，
-     避免 iOS 偏移雙算表頭浮在表格中間遮格。 */
-  const salesHeadTopPx = 0;
+  /* 棟別列高約 60px 含下間距，與戶別表頭列同在置頂組內
+     整組 sticky；表身在置頂組下方全高呈現，整頁往下滑
+     置頂組固定、格子從表頭下方滑過，滑過表底置頂組被
+     圖例區推出消失（v1.12.45 定版、v1.41.0 做法）。 */
   const buildingRowClass =
     "building-scroll relative flex flex-nowrap items-center justify-start gap-1.5 overflow-x-auto";
   const buildingRowStyle: CSSProperties | undefined = buildingFade
@@ -828,7 +862,7 @@ export function Matrix({
           格子淡化降彩度、仍可點開明細。滑到棟別置頂時本區塊已
           捲出畫面，改標題列圓按鈕開同一組選項（ProjectPage 依
           onStuckChange 顯示），滑超過銷售表按鈕消失。 */}
-      <div className="glass mt-3 rounded-[28px] px-3 py-2">
+      <div ref={filterBlockRef} className="glass mt-3 rounded-[28px] px-3 py-2">
         <ExcludeSpecialToggle
           excludeSpecial={excludeSpecial}
           onExcludeSpecial={onExcludeSpecial}
@@ -909,7 +943,7 @@ export function Matrix({
               >
                 {yearCustomSummary ?? "其他年份"}
                 <span aria-hidden className="text-[10px] leading-none">
-                  <ChevronIcon dir={expandedSection === "years" ? "up" : "down"} />
+                  <ChevronIcon dir={expandedSection === "years" ? "up" : "down"} size={10} />
                 </span>
               </button>
             </div>
@@ -926,7 +960,7 @@ export function Matrix({
                 >
                   自訂區間：{yearRangeShortSummary}
                   <span aria-hidden className="font-semibold opacity-80">
-                    修改 <ChevronIcon dir="right" />
+                    修改 <ChevronIcon dir="right" size={11} />
                   </span>
                 </button>
                 ) : (
@@ -1068,156 +1102,163 @@ export function Matrix({
           </div>
         )}
       </div>
-      {/* 置頂範圍只限銷售表本體（v1.12.45 使用者截圖紅線：表底／圖例
-          上方）：置頂組＋表身包在同一容器，容器底＝表底，sticky 滑過
-          表底就被容器底推出消失、不再蓋住下方圖例，往回滑自動恢復；
-          圖例 ul 留在容器外。flow-root 防置頂組 mt-1.5 margin 穿出
-          容器、置頂位置與間距不變；容器不得加 overflow（會讓 sticky
-          失效）。單棟無棟別列時置頂組只剩戶別標題列，同樣只到表底。 */}
+      {/* 銷售表置頂組（還原 v1.41.0 做法）：棟別列＋戶別
+          表頭整組 sticky 黏在標題列下方，整頁往下滑整組
+          固定、格子從表頭下方滑過；只限銷售表本體，滑過
+          表底圖例區置頂組被推出消失。表身水平捲動容器在
+          置頂組下方全高呈現（.sales-scroll），戶別表頭以
+          transform 同步表身水平捲動。匯出截圖 sticky 還原
+          文件流（.exporting-page .sticky）。 */}
       <div
-        className="sticky z-30 mt-2 w-full bg-[var(--surface)]"
-        style={{ top: stickyTop }}
+        className="sales-head-glass sticky z-30 -mx-3 px-3 pt-2"
+        style={{ top: stickyTop - 8 }}
       >
-      {/* 棟別切換列（僅多棟，v1.0.23 同步主版 v1.43.2）：在捲動容器外、
-          與容器整組 sticky；窄膠囊靠左、單列水平捲動、右緣
-          淡出、選中自動捲入。單棟社區 A–I 是戶別欄，沒有棟別列。 */}
-      {!columnMode && (
-      <div className="bg-[var(--surface)] pb-1.5">
-      <div className="glass glass-capsule rounded-[28px] px-3 py-1.5">
-      <div
-        className="w-fit max-w-full rounded-full p-[3px]"
-        style={{ background: "color-mix(in srgb, var(--surface2) 62%, transparent)" }}
-      >
-          <div
-            ref={buildingRowRef}
-            onScroll={updateBuildingFade}
-            className={buildingRowClass}
-            style={buildingRowStyle}
-            role="tablist"
-            aria-label="棟別切換"
-          >
-            {buildings.map((b) => (
-              <button
-                key={b}
-                type="button"
-                role="tab"
-                aria-selected={active === b}
-                aria-label={buildingTabLabel(b, structure)}
-                onClick={() => onBuilding(b)}
-                className="pressable inline-flex h-9 shrink-0 items-center justify-center rounded-full px-3 text-sm font-bold leading-none hover:bg-transparent active:bg-transparent"
-                style={
-                  active === b
-                    ? {
-                        background: buildingBg(b),
-                        color: buildingColor(b),
-                      }
-                    : { color: buildingColor(b), opacity: 0.55 }
-                }
-              >
-                {buildingTabLabel(b, structure)}
-              </button>
-            ))}
-          </div>
-      </div>
-      </div>
-      </div>
-      )}
-      <div
-        ref={scrollRef}
-        data-export-expand
-        className="frozen-table-scroll"
-        style={{
-          maxHeight: columnMode
-            ? "min(74dvh, 48rem)"
-            : "calc(min(74dvh, 48rem) - 60px)",
-        }}
-        aria-label="銷售表可左右捲動"
-      >
-      <div style={{ width: salesTableWidthPx + 8, minWidth: "100%", paddingRight: 8 }}>
-      {/* 戶型/戶別標題列（多棟 A1/A2…、單棟 A–I）：與棟別同組置頂
-          （單棟無棟別列時置頂組只剩標題列，上方間距由 sticky 包裝層給）。
-          與格子區等寬、共用 gridStyle 欄寬；內層以 transform 跟著格子區
-          水平捲動（passive＋rAF，見 headerInnerRef），欄位對齊格子；
-          左上角樓層格凍結覆蓋，標題滑到其下不露出（對應樓層欄 sticky left）。
-          標題列 blur 降至 8px、樓層角格實底不 blur，減少捲動逐幀重繪。 */}
-      <table
-        className="sales-grid tnum border-separate"
-        data-cols={visibleUnits.length}
-        style={{ tableLayout: "fixed", width: salesTableWidthPx, borderSpacing: 3, marginLeft: -3, ["--u" as string]: Math.max(visibleUnits.length, 1) } as CSSProperties}
-      >
-        <colgroup>
-          <col style={{ width: 32 }} />
-          {visibleUnits.map((u) => (
-            <col key={u} style={{ width: 78 }} />
-          ))}
-        </colgroup>
-        <thead>
-          <tr>
-            <th
-              scope="col"
-              data-freeze-left
-              className="sticky left-0 z-30 bg-[var(--surface)] text-center align-middle text-xs font-medium text-[var(--dim)] shadow-[3px_0_0_var(--surface),4px_0_0_var(--border),0_3px_0_var(--surface),0_4px_0_var(--border)]"
-              style={{ top: salesHeadTopPx }}
-            >
-              樓層
-            </th>
-            {visibleUnits.map((u) => {
-            const short = shortLabels.get(u);
-            return (
-              <th
-                key={u}
-                scope="col"
-                className={`sticky z-20 bg-[var(--surface)] px-0.5 py-1 text-center align-middle font-bold leading-[1.15] shadow-[0_3px_0_var(--surface),0_4px_0_var(--border)] ${
-                  (short ?? u).length > 4 ? "text-[11px]" : "text-xs"
-                }`}
-                style={{ top: salesHeadTopPx }}
-              >
-                {short ? (
-                  <>
-                    <span style={{ color: buildingColor(u) }}>{short}</span>
-                    <button
-                      type="button"
-                      aria-label={`查看完整門牌 ${u}`}
-                      aria-expanded={doorplateInfo?.unit === u}
-                      onClick={(e) => {
-                        const r = e.currentTarget.getBoundingClientRect();
-                        setDoorplateInfo((cur) =>
-                          cur?.unit === u
-                            ? null
-                            : { unit: u, x: r.left + r.width / 2, y: r.bottom },
-                        );
-                      }}
-                      className="pressable absolute -right-0.5 -top-0.5 flex h-7 w-7 items-start justify-end p-0.5 text-[var(--accent)]"
+        {/* 棟別切換列（僅多棟）：置頂組內、寬度吃區塊可視寬，
+            表格水平捲動不跟著走；窄膠囊靠左、單列水平捲動、
+            右緣淡出、選中自動捲入。單棟 A–I 是戶別欄，
+            沒有棟別列。 */}
+        {!columnMode && (
+          <div className="pb-1.5">
+                <div className="glass rounded-[28px] px-3 py-1.5">
+                  <div
+                    className="w-fit max-w-full rounded-full p-[3px]"
+                    style={{ background: "color-mix(in srgb, var(--surface2) 62%, transparent)" }}
+                  >
+                    <div
+                      ref={buildingRowRef}
+                      onScroll={updateBuildingFade}
+                      className={buildingRowClass}
+                      style={buildingRowStyle}
+                      role="tablist"
+                      aria-label="棟別切換"
                     >
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden>
-                        <circle cx="12" cy="12" r="9.2" stroke="currentColor" strokeWidth="2" />
-                        <circle cx="12" cy="7.6" r="1.5" fill="currentColor" />
-                        <path d="M12 11v5.4" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-                      </svg>
-                    </button>
-                  </>
-                ) : (
-                  <UnitLabel building={columnMode ? u : active} unit={u} structure={structure} />
-                )}
-              </th>
-            );
-          })}
-          </tr>
-        </thead>
-        <tbody>
-          {floors.map((f) => (
-            <tr key={`row-${f}`}>
-              {/* 樓層欄占位（文字供讀屏）：可見樓層字由捲動容器外的覆蓋層顯示，
-                  grid item 的 sticky 只能在自身欄寬內移動、水平捲動會跟著消失，不能靠它凍結。 */}
-              <th
-                scope="row"
-                data-freeze-left
-                className="tnum sticky left-0 z-10 h-[70px] bg-[var(--surface)] text-center align-middle text-xs font-medium text-[var(--dim)] shadow-[3px_0_0_var(--surface),4px_0_0_var(--border)]"
-              >
-                {f}F
-              </th>
+                      {buildings.map((b) => (
+                        <button
+                          key={b}
+                          type="button"
+                          role="tab"
+                          aria-selected={active === b}
+                          aria-label={buildingTabLabel(b, structure)}
+                          onClick={() => onBuilding(b)}
+                          className="pressable inline-flex h-9 shrink-0 items-center justify-center rounded-full px-3 text-sm font-bold leading-none hover:bg-transparent active:bg-transparent"
+                          style={
+                            active === b
+                              ? {
+                                  background: buildingBg(b),
+                                  color: buildingColor(b),
+                                }
+                              : { color: buildingColor(b), opacity: 0.55 }
+                          }
+                        >
+                          {buildingTabLabel(b, structure)}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+            </div>
+          </div>
+        )}
+        {/* 戶別表頭列：樓層標籤固定左側，戶別軌道 transform
+            同步表身水平捲動（欄寬 78px、間距 3px 與表身
+            colgroup／border-spacing 同規格，永遠對齊）。 */}
+        <div className="relative">
+          <span className="sales-head-cell absolute bottom-0 left-0 top-0 z-10 flex w-8 items-center justify-center text-center text-xs font-medium text-[var(--dim)]">
+            樓層
+          </span>
+          <div className="overflow-hidden" style={{ marginLeft: 35 }}>
+            <div
+              ref={headTrackRef}
+              className="flex w-max gap-[3px] will-change-transform [backface-visibility:hidden]"
+            >
               {visibleUnits.map((u) => {
-                const cellContent = (() => {
+                const short = shortLabels.get(u);
+                return (
+                  <div key={u} className="w-[78px] shrink-0">
+                    <span
+                          className={`sales-head-cell relative mx-[2px] flex min-h-8 items-center justify-center break-all px-0.5 py-1 text-center font-bold leading-[1.15] ${
+                            (short ?? u).length > 4 ? "text-[11px]" : "text-xs"
+                          }`}
+                        >
+                          {short ? (
+                            <>
+                              <span style={{ color: buildingColor(u) }}>{short}</span>
+                              <button
+                                type="button"
+                                aria-label={`查看完整門牌 ${u}`}
+                                aria-expanded={doorplateInfo?.unit === u}
+                                onClick={(e) => {
+                                  const r = e.currentTarget.getBoundingClientRect();
+                                  setDoorplateInfo((cur) =>
+                                    cur?.unit === u
+                                      ? null
+                                      : { unit: u, x: r.left + r.width / 2, y: r.bottom },
+                                  );
+                                }}
+                                className="pressable absolute -right-0.5 -top-0.5 flex h-7 w-7 items-start justify-end p-0.5 text-[var(--accent)]"
+                              >
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden>
+                                  <circle cx="12" cy="12" r="9.2" stroke="currentColor" strokeWidth="2" />
+                                  <circle cx="12" cy="7.6" r="1.5" fill="currentColor" />
+                                  <path d="M12 11v5.4" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+                                </svg>
+                              </button>
+                            </>
+                          ) : (
+                            <UnitLabel building={columnMode ? u : active} unit={u} structure={structure} />
+                          )}
+                        </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </div>
+      <div className="relative z-0">
+        <div
+          ref={scrollRef}
+          data-export-expand=""
+          className="sales-scroll"
+          aria-label="銷售表可左右捲動"
+        >
+          {/* 上方預留 6px 給第一列筆數徽章半出格外、右邊
+              預留 6px 給最右欄徽章，完整可見不被裁切。 */}
+          <div
+            style={{
+              width: salesTableWidthPx + 6,
+              minWidth: "100%",
+              paddingTop: 6,
+              paddingRight: 6,
+            }}
+          >
+            <table
+              className="sales-grid tnum border-separate"
+              data-cols={visibleUnits.length}
+              style={{
+                tableLayout: "fixed",
+                width: salesTableWidthPx,
+                borderSpacing: 3,
+                marginLeft: -3,
+              }}
+            >
+              <colgroup>
+                <col style={{ width: 32 }} />
+                {visibleUnits.map((u) => (
+                  <col key={u} style={{ width: 78 }} />
+                ))}
+              </colgroup>
+              <tbody>
+                {floors.map((f) => (
+                  <tr key={`row-${f}`}>
+                    <th
+                      scope="row"
+                      data-freeze-left=""
+                      className="tnum select-none p-0 text-center align-middle text-xs font-medium text-transparent"
+                    >
+                      {f}F
+                    </th>
+                    {visibleUnits.map((u) => {
+                      const cellNode = (() => {
                 const cell = columnMode
                   ? cellByUnitFloor.get(`${u}|${f}`)
                   : cellMap.get(`${active}|${u}|${f}`);
@@ -1455,23 +1496,79 @@ export function Matrix({
                     </span>
                   </button>
                 );
-                })();
-                return (
-                  <td key={`${u}-${f}`} className="p-0 align-middle">
-                    {cellContent}
-                  </td>
-                );
-              })}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      </div>
-      </div>
+                      })();
+                      return (
+                        <td key={`${u}-${f}`} className="p-0 align-middle">
+                          {cellNode}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
         <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 z-20 w-6 bg-gradient-to-l from-[var(--surface)] to-transparent" />
+        {/* 樓層欄凍結覆蓋層：固定在表身左側，水平滑動時
+            格子從其下水平滑過（iOS 對 table th sticky left
+            不可靠，改覆蓋層保證凍結；表內樓層格保留欄寬
+            與讀屏文字、視覺透明）。玻璃風格不透字，層級
+            在格子徽章之上、置頂組之下，不需同步捲動、
+            不 lag。列高 70px＋間距 3px 與表身同規格。
+            覆蓋層攔截點擊不穿透（點樓層欄不開其下被遮
+            格子）；touch-action pan-y 垂直交給整頁捲動，
+            水平拖曳轉送表身 scrollLeft，水平手勢不受
+            影響、表頭同步照常跟上。 */}
+        <div
+          aria-hidden
+          className="absolute left-0 top-[9px] z-30 flex w-8 touch-pan-y select-none flex-col gap-[3px]"
+          onPointerDown={(e) => {
+            floorDragRef.current = {
+              x: e.clientX,
+              left: scrollRef.current?.scrollLeft ?? 0,
+            };
+            // 捕捉指標：手指移出窄欄後仍收到 move，水平拖曳不中斷。
+            try {
+              e.currentTarget.setPointerCapture(e.pointerId);
+            } catch {
+              /* 不支援時退回欄內拖曳 */
+            }
+          }}
+          onPointerMove={(e) => {
+            const drag = floorDragRef.current;
+            const body = scrollRef.current;
+            if (!drag || !body) return;
+            body.scrollLeft = drag.left - (e.clientX - drag.x);
+          }}
+          onPointerUp={(e) => {
+            floorDragRef.current = null;
+            try {
+              e.currentTarget.releasePointerCapture(e.pointerId);
+            } catch {
+              /* 已釋放 */
+            }
+          }}
+          onPointerCancel={(e) => {
+            floorDragRef.current = null;
+            try {
+              e.currentTarget.releasePointerCapture(e.pointerId);
+            } catch {
+              /* 已釋放 */
+            }
+          }}
+        >
+          {floors.map((f) => (
+            <span
+              key={`floor-${f}`}
+              className="sales-floor-cell tnum flex h-[70px] items-center justify-center text-xs font-medium text-[var(--dim)]"
+            >
+              {f}F
+            </span>
+          ))}
+        </div>
       </div>
-      {/* 圖例在置頂容器外：滑到圖例區時棟別＋戶別置頂組已消失，
-          圖例不被蓋住（v1.12.45）。 */}
+      {/* 圖例在表身外，滑過表底置頂組被推出、不蓋圖例。 */}
       <ul className="mt-3 space-y-1 text-xs leading-relaxed text-[var(--dim)]">
         <li>格內：日期／單價（萬/坪）／總價（萬）；單價口徑依該筆（扣車位／含車位未拆／無車位），點開看標籤</li>
         {priceFilterActive && (
@@ -1629,7 +1726,7 @@ export function Matrix({
                 onClick={() => setDoorplateInfo(null)}
                 className="pressable -mr-1.5 -mt-1.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-base leading-none text-[var(--dim)]"
               >
-                <CloseIcon />
+                <CloseIcon size={15} />
               </button>
             </div>
           </div>
