@@ -646,7 +646,9 @@ export function Matrix({
      grid 欄寬，標題寬度同樣固定一致。 */
   const salesTableWidthPx =
     32 + Math.max(visibleUnits.length, 1) * 78 + (visibleUnits.length + 2) * 3;
-  const salesHeadTopPx = columnMode ? 0 : 60;
+  /* v1.0.22 同步主版 v1.43.1：棟別列移出捲動容器，戶別表頭 sticky 零偏移，
+     不再以估計棟別列高（60px）偏移表頭，避免表頭錯位蓋住格子。 */
+  const salesHeadTopPx = 0;
   const buildingRowClass =
     "building-scroll relative flex flex-nowrap items-center justify-start gap-1.5 overflow-x-auto";
   const buildingRowStyle: CSSProperties | undefined = buildingFade
@@ -1072,22 +1074,11 @@ export function Matrix({
           容器、置頂位置與間距不變；容器不得加 overflow（會讓 sticky
           失效）。單棟無棟別列時置頂組只剩戶別標題列，同樣只到表底。 */}
       <div className="relative mt-2 w-full">
-      <div
-        ref={scrollRef}
-        data-export-expand
-        className="frozen-table-scroll"
-        style={{ maxHeight: "min(74dvh, 48rem)" }}
-        aria-label="銷售表可左右捲動"
-      >
-      <div style={{ width: salesTableWidthPx, minWidth: "100%" }}>
-      {/* 棟別切換列（僅多棟）：窄膠囊靠左、單列水平捲動、右緣淡出、選中自動捲入。
-          單棟社區 A–I 是戶別欄，沒有棟別列，置頂組只剩戶別標題列。 */}
+      {/* 棟別切換列（僅多棟，v1.0.22 同步主版 v1.43.1）：移出捲動容器，
+          不再 sticky 佔位偏移戶別表頭；窄膠囊靠左、單列水平捲動、右緣
+          淡出、選中自動捲入。單棟社區 A–I 是戶別欄，沒有棟別列。 */}
       {!columnMode && (
-      <div
-        data-freeze-left
-        className="sticky left-0 top-0 z-40 bg-[var(--surface)] pb-1.5"
-        style={{ width: "100cqw" }}
-      >
+      <div className="bg-[var(--surface)] pb-1.5">
       <div className="glass glass-capsule rounded-[28px] px-3 py-1.5">
       <div
         className="w-fit max-w-full rounded-full p-[3px]"
@@ -1127,6 +1118,18 @@ export function Matrix({
       </div>
       </div>
       )}
+      <div
+        ref={scrollRef}
+        data-export-expand
+        className="frozen-table-scroll"
+        style={{
+          maxHeight: columnMode
+            ? "min(74dvh, 48rem)"
+            : "calc(min(74dvh, 48rem) - 60px)",
+        }}
+        aria-label="銷售表可左右捲動"
+      >
+      <div style={{ width: salesTableWidthPx, minWidth: "100%" }}>
       {/* 戶型/戶別標題列（多棟 A1/A2…、單棟 A–I）：與棟別同組置頂
           （單棟無棟別列時置頂組只剩標題列，上方間距由 sticky 包裝層給）。
           與格子區等寬、共用 gridStyle 欄寬；內層以 transform 跟著格子區
