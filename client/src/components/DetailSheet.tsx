@@ -888,7 +888,7 @@ export function DetailSheet({
                   role="region"
                   aria-label="歷次交易表，可水平捲動"
                   tabIndex={0}
-                  className="history-scroll overflow-x-auto"
+                  className="history-scroll"
                   style={{ touchAction: "pan-x pan-y" }}
                   onPointerDown={(e) => e.stopPropagation()}
                 >

@@ -1,5 +1,5 @@
 {
-  "version": "1.0.18",
+  "version": "1.0.19",
   "repo": "https://github.com/t5957810/real-estate-green-app",
-  "notes": "社區列表虛擬捲動（同步主版）：只渲染可見卡片加緩衝、高度快取、tab 捲動保留、截圖全渲染、⋯ 選單開關退路，開發流程面板新增此功能項目。維持 0 社區。"
+  "notes": "水平捲軸閃動修復（同步主版 v1.42.1）：水平捲動區 overscroll-behavior-x none 邊緣不回彈、歷次交易表捲軸常駐 overflow-x scroll、同類區全掃。維持 0 社區。"
 }

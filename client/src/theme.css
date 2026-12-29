@@ -509,7 +509,8 @@ body {
 .frozen-table-scroll {
   -webkit-overflow-scrolling: touch;
   overflow: auto;
-  overscroll-behavior-x: contain;
+  /* 邊緣不回彈（v1.0.19 同步主版 v1.42.1）：contain 在 iOS 最左往左滑仍回彈閃動，改 none。 */
+  overscroll-behavior-x: none;
   touch-action: pan-x pan-y;
   scrollbar-width: thin;
   scrollbar-color: var(--border) transparent;
@@ -701,7 +702,7 @@ body {
    auto 時 overflow-y 的 visible 會被算成 auto，水平捲軸出現
    擠壓高度後可能連鎖出現垂直捲軸、寬度再變、內容重排，
    捲軸反覆出現消失閃動；鎖住 y 軸只留水平捲動。 */
-.sales-scroll { -webkit-overflow-scrolling: touch; overflow-y: hidden; overscroll-behavior-x: contain; touch-action: pan-x pan-y; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+.sales-scroll { -webkit-overflow-scrolling: touch; overflow-y: hidden; overscroll-behavior-x: none; touch-action: pan-x pan-y; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
 .sales-scroll::-webkit-scrollbar { height: 4px; }
 .sales-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
 
@@ -710,12 +711,13 @@ body {
    次數欄凍結；橫滑不連動 dialog 拖曳／頁面。 */
 /* overflow-y: hidden 同 sales-scroll（v1.29.4）：歷次交易表
    水平捲軸出現不連鎖垂直捲軸、不閃動；直向捲動交給 dialog。 */
-.history-scroll { -webkit-overflow-scrolling: touch; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+/* 捲軸常駐 overflow-x: scroll（v1.0.19 同步主版 v1.42.1）：auto 時 iOS 捲軸反覆出現消失閃動；邊緣 overscroll none 不回彈。 */
+.history-scroll { -webkit-overflow-scrolling: touch; overflow-x: scroll; overflow-y: hidden; overscroll-behavior-x: none; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
 .history-scroll::-webkit-scrollbar { height: 4px; }
 .history-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
 
 /* Building row: single-line horizontal scroll, no visible scrollbar */
-.building-scroll { -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.building-scroll { -webkit-overflow-scrolling: touch; overscroll-behavior-x: none; scrollbar-width: none; }
 .building-scroll::-webkit-scrollbar { display: none; }
 
 /* 獲利率比較勾選社區清單（使用者指定內部捲軸）：限高約 8–9 列

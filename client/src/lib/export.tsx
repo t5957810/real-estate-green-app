@@ -1026,7 +1026,7 @@ export function useExportScreenshot(
                   </button>
                   <div
                     data-floating-scroll=""
-                    className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto py-0.5"
+                    className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto overscroll-x-none py-0.5"
                     role="group"
                     aria-label="截圖縮圖列"
                   >
